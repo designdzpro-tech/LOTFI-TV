@@ -31,11 +31,11 @@ class PlayerActivity : ComponentActivity() {
 
 @Composable
 fun PlayerScreen(
-    initialName: String,
-    initialUrl: String,
-    category: String,
-    sameCatNames: List<String>,
-    sameCatUrls: List<String>
+    initialName: String = "",
+    initialUrl: String = "",
+    category: String = "",
+    sameCatNames: List<String> = emptyList(),
+    sameCatUrls: List<String> = emptyList()
 ) {
     val context = LocalContext.current
     var currentName by remember { mutableStateOf(initialName) }
