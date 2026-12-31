@@ -6,10 +6,13 @@
     <color name="colorSecondaryVariant">#C79100</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    
-    <!-- ألوان إضافية مطلوبة في الواجهات -->
+
+    <!-- ألوان الواجهات الإضافية -->
+    <color name="bg_dark">#121212</color>
     <color name="card_bg">#1E1E1E</color>
+    <color name="card_stroke">#333333</color>
     <color name="crimson_red">#D32F2F</color>
+    <color name="crimson_red_dark">#9A0007</color>
     <color name="text_primary">#FFFFFF</color>
     <color name="item_channel_text_primary">#DDDDDD</color>
 </resources>
