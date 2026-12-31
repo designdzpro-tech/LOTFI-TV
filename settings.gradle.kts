@@ -12,5 +12,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "LOTFI TV"
+
+rootProject.name = "MediaPlayerApp"
 include(":app")
