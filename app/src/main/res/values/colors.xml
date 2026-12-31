@@ -1,0 +1,9 @@
+﻿<resources>
+    <color name="bg_dark">#0D0D0F</color>
+    <color name="card_bg">#18181C</color>
+    <color name="card_stroke">#2A2A32</color>
+    <color name="crimson_red">#E50914</color>
+    <color name="crimson_red_dark">#B20710</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#A0A0AB</color>
+</resources>

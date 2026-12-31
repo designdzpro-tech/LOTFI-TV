@@ -1,0 +1,58 @@
+﻿<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/playerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <TextView
+        android:id="@+id/playerTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:layout_margin="16dp"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:background="#99000000"
+        android:padding="8dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:padding="12dp"
+        android:background="#AA0D0D0F">
+
+        <Button
+            android:id="@+id/btnQuality"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="الجودة (FHD/HD)"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="@color/card_bg"
+            android:layout_marginEnd="12dp" />
+
+        <Button
+            android:id="@+id/btnRecord"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="● تسجيل"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="@color/crimson_red"
+            android:layout_marginEnd="12dp" />
+
+        <Button
+            android:id="@+id/btnCast"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="مشاركة الشاشة"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="@color/card_bg" />
+    </LinearLayout>
+</RelativeLayout>
