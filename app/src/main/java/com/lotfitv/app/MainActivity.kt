@@ -132,9 +132,8 @@ class MainActivity : AppCompatActivity() {
 
         recycler.layoutManager = GridLayoutManager(this, 2)
 
-        allChannels = defaultChannels.filter { ContentFilter.isAllowed(it) }.toMutableList()
+        allChannels = defaultChannels.filter { runCatching { ContentFilter.isAllowed(it) }.getOrDefault(true) }.toMutableList()
 
-        // تحميل قائمة M3U المحفوظة تلقائياً إن وجدت
         val savedM3uUrl = getSharedPreferences("lotfitv_prefs", Context.MODE_PRIVATE)
             .getString("m3u_url", "") ?: ""
         if (savedM3uUrl.isNotEmpty()) {
@@ -220,7 +219,7 @@ class MainActivity : AppCompatActivity() {
                 val parsed = parseM3u(content)
                 runOnUiThread {
                     if (parsed.isNotEmpty()) {
-                        allChannels = parsed.filter { ContentFilter.isAllowed(it) }.toMutableList()
+                        allChannels = parsed.filter { runCatching { ContentFilter.isAllowed(it) }.getOrDefault(true) }.toMutableList()
                         showCategory(currentCategory)
                         if (!silent) {
                             Toast.makeText(this, "تم تحميل ${allChannels.size} قناة بنجاح!", Toast.LENGTH_LONG).show()
@@ -243,17 +242,55 @@ class MainActivity : AppCompatActivity() {
         val list = mutableListOf<ChannelItem>()
         val lines = content.lines()
         var currentName = ""
-        var currentGroup = "الأخبار"
 
         for (rawLine in lines) {
             val line = rawLine.trim()
             if (line.startsWith("#EXTINF:")) {
                 currentName = line.substringAfterLast(",", "").trim()
-                val groupMatch = Regex("""group-title="([^"]*)"""").find(line)
-                val rawGroup = groupMatch?.groupValues?.get(1)?.lowercase() ?: ""
-                currentGroup = when {
-                    rawGroup.contains("bein") -> "beIN SPORTS"
-                    rawGroup.contains("islam") || rawGroup.contains("quran") || rawGroup.contains("إسلام") || rawGroup.contains("قرآن") -> "القنوات الإسلامية"
-                    rawGroup.contains("news") || rawGroup.contains("أخبار") || rawGroup.contains("اخبار") -> "الأخبار"
-                    rawGroup.contains("doc") || rawGroup.contains("وثائق") -> "القنوات الوثائقية"
-                    rawGroup.
+            } else if (line.startsWith("http://") || line.startsWith("https://")) {
+                if (currentName.isNotEmpty()) {
+                    val rawGroup = line.lowercase()
+                    val group = when {
+                        rawGroup.contains("bein") -> "beIN SPORTS"
+                        rawGroup.contains("islam") || rawGroup.contains("quran") || rawGroup.contains("إسلام") || rawGroup.contains("قرآن") -> "القنوات الإسلامية"
+                        rawGroup.contains("news") || rawGroup.contains("أخبار") || rawGroup.contains("اخبار") -> "الأخبار"
+                        rawGroup.contains("doc") || rawGroup.contains("وثائق") -> "القنوات الوثائقية"
+                        rawGroup.contains("edu") || rawGroup.contains("علم") || rawGroup.contains("تعليم") -> "القنوات العلمية والتعليمية"
+                        rawGroup.contains("sport") || rawGroup.contains("رياض") -> "الرياضة العالمية"
+                        rawGroup.contains("movie") || rawGroup.contains("film") || rawGroup.contains("أفلام") || rawGroup.contains("افلام") -> "قنوات الأفلام"
+                        else -> "الأخبار"
+                    }
+                    list.add(ChannelItem(currentName, group, line))
+                }
+                currentName = ""
+            }
+        }
+        return list
+    }
+}
+
+class ChannelAdapter(
+    private val items: List<ChannelItem>,
+    private val onClick: (ChannelItem) -> Unit
+) : RecyclerView.Adapter<ChannelAdapter.VH>() {
+
+    class VH(view: View) : RecyclerView.ViewHolder(view) {
+        val title: TextView = view.findViewById(R.id.channelName)
+        val badge: TextView = view.findViewById(R.id.liveBadge)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_channel, parent, false)
+        return VH(view)
+    }
+
+    override fun onBindViewHolder(holder: VH, position: Int) {
+        val item = items[position]
+        holder.title.text = item.name
+        holder.badge.visibility = if (item.streamUrl.isNotEmpty()) View.VISIBLE else View.GONE
+        holder.itemView.isFocusable = true
+        holder.itemView.setOnClickListener { onClick(item) }
+    }
+
+    override fun getItemCount(): Int = items.size
+}
