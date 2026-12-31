@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.mediaplayer"
+    namespace = "com.lotfi.tv"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.mediaplayer"
+        applicationId = "com.lotfi.tv"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
