@@ -6,4 +6,6 @@
     <color name="crimson_red_dark">#B20710</color>
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#A0A0AB</color>
+<color name="colorPrimary">#0D47A1</color>
+    <color name="colorSecondary">#FFC107</color>
 </resources>
