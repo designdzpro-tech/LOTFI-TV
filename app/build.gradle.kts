@@ -15,6 +15,14 @@ android {
         versionName = "1.0"
     }
 
+    // تغيير اسم ملف APK
+    applicationVariants.all {
+        outputs.all {
+            val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
+            output.outputFileName = "LOTFI-TV-v1.0.apk"
+        }
+    }
+
     buildFeatures {
         compose = true
     }
