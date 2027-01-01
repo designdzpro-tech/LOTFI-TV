@@ -1,27 +1,26 @@
+
 package com.lotfi.tv
 
-import android.annotation.SuppressLint
 import android.os.Bundle
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 
+@UnstableApi
 class PlayerActivity : ComponentActivity() {
+
+    private var player: ExoPlayer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +31,8 @@ class PlayerActivity : ComponentActivity() {
         val channelUrl =
             intent.getStringExtra("CHANNEL_URL") ?: ""
 
+        player = ExoPlayer.Builder(this).build()
+
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -40,122 +41,50 @@ class PlayerActivity : ComponentActivity() {
                     surface = Color(0xFF19191E)
                 )
             ) {
-                OfficialChannelScreen(
-                    channelName = channelName,
-                    channelUrl = channelUrl,
-                    onClose = { finish() }
-                )
-            }
-        }
-    }
-}
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF19191E))
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = channelName,
+                            color = Color.White,
+                            modifier = Modifier.weight(1f)
+                        )
 
-@SuppressLint("SetJavaScriptEnabled")
-@Composable
-fun OfficialChannelScreen(
-    channelName: String,
-    channelUrl: String,
-    onClose: () -> Unit
-) {
-    val context = LocalContext.current
-
-    var loading by remember {
-        mutableStateOf(true)
-    }
-
-    var error by remember {
-        mutableStateOf(false)
-    }
-
-    var progress by remember {
-        mutableIntStateOf(0)
-    }
-
-    var canGoBack by remember {
-        mutableStateOf(false)
-    }
-
-    val webView = remember {
-        WebView(context)
-    }
-
-    DisposableEffect(webView) {
-
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            mediaPlaybackRequiresUserGesture = false
-
-            javaScriptCanOpenWindowsAutomatically = false
-            setSupportMultipleWindows(false)
-
-            loadsImagesAutomatically = true
-            builtInZoomControls = false
-            displayZoomControls = false
-        }
-
-        webView.webViewClient = object : WebViewClient() {
-
-            override fun shouldOverrideUrlLoading(
-                view: WebView,
-                request: WebResourceRequest
-            ): Boolean {
-
-                val scheme = request.url.scheme?.lowercase()
-
-                return when (scheme) {
-                    "http", "https" -> {
-                        // اترك روابط المواقع تفتح داخل WebView نفسه.
-                        false
+                        TextButton(onClick = { finish() }) {
+                            Text("إغلاق", color = Color.Red)
+                        }
                     }
 
-                    else -> {
-                        // منع تحويل الروابط إلى تطبيقات خارجية.
-                        true
-                    }
-                }
-            }
+                    AndroidView(
+                        factory = { context ->
+                            PlayerView(context).apply {
+                                player = this@PlayerActivity.player
+                                useController = true
+                                controllerAutoShow = true
+                                setShowBuffering(
+                                    PlayerView.SHOW_BUFFERING_WHEN_PLAYING
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
 
-            override fun onPageStarted(
-                view: WebView?,
-                url: String?,
-                favicon: android.graphics.Bitmap?
-            ) {
-                loading = true
-                error = false
-                canGoBack = view?.canGoBack() == true
-            }
-
-            override fun onPageFinished(
-                view: WebView?,
-                url: String?
-            ) {
-                loading = false
-                canGoBack = view?.canGoBack() == true
-            }
-
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                errorResult: WebResourceError?
-            ) {
-                if (request?.isForMainFrame == true) {
-                    loading = false
-                    error = true
-                }
-            }
-        }
-
-        webView.webChromeClient = object : WebChromeClient() {
-
-            override fun onProgressChanged(
-                view: WebView?,
-                newProgress: Int
-            ) {
-                progress = newProgress
-
-                if (newProgress >= 100) {
-                    loading = false
+                    Text(
+                        text = "مشغّل LOTFI TV",
+                        color = Color.LightGray,
+                        modifier = Modifier.padding(12.dp)
+                    )
                 }
             }
         }
@@ -163,103 +92,22 @@ fun OfficialChannelScreen(
         if (channelUrl.startsWith("https://") ||
             channelUrl.startsWith("http://")) {
 
-            webView.loadUrl(
-    channelUrl,
-    mapOf("Referer" to "https://com.lotfi.tv")
-)
-
-        } else {
-            loading = false
-            error = true
-        }
-
-        onDispose {
-            webView.stopLoading()
-            webView.loadUrl("about:blank")
-            webView.destroy()
+            player?.apply {
+                setMediaItem(MediaItem.fromUri(channelUrl))
+                prepare()
+                playWhenReady = true
+            }
         }
     }
 
-    BackHandler(enabled = canGoBack) {
-        webView.goBack()
+    override fun onStop() {
+        player?.pause()
+        super.onStop()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-    ) {
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF19191E))
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            TextButton(
-                onClick = {
-                    if (canGoBack) {
-                        webView.goBack()
-                    } else {
-                        onClose()
-                    }
-                }
-            ) {
-                Text(
-                    "رجوع",
-                    color = Color.White
-                )
-            }
-
-            Text(
-                text = channelName,
-                color = Color.White,
-                modifier = Modifier.weight(1f)
-            )
-
-            TextButton(
-                onClick = onClose
-            ) {
-                Text(
-                    "إغلاق",
-                    color = Color(0xFFE31B2B)
-                )
-            }
-        }
-
-        if (loading) {
-            LinearProgressIndicator(
-                progress = { progress / 100f },
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFFE31B2B),
-                trackColor = Color(0xFF292929)
-            )
-        }
-
-        if (error) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "تعذر تحميل القناة. تحقق من اتصال الإنترنت أو حاول لاحقاً.",
-                    color = Color.White
-                )
-            }
-        } else {
-            AndroidView(
-                factory = {
-                    webView
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            )
-        }
+    override fun onDestroy() {
+        player?.release()
+        player = null
+        super.onDestroy()
     }
 }
