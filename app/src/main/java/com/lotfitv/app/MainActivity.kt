@@ -302,15 +302,18 @@ fun ChannelHome() {
                                 )
 
                                 Button(
-                                    onClick = {
-                                        val intent = Intent(
-                                            Intent.ACTION_VIEW,
-                                            Uri.parse(channel.url)
-                                        )
-                                        context.startActivity(intent)
-                                    },
-                                    modifier = Modifier.padding(top = 12.dp)
-                                ) {
+                                    
+onClick = {
+    val intent = Intent(
+        context,
+        PlayerActivity::class.java
+    ).apply {
+        putExtra("CHANNEL_NAME", channel.name)
+        putExtra("CHANNEL_URL", channel.url)
+    }
+
+    context.startActivity(intent)
+}
                                     Text("فتح القناة")
                                 }
                             }
