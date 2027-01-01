@@ -163,7 +163,10 @@ fun OfficialChannelScreen(
         if (channelUrl.startsWith("https://") ||
             channelUrl.startsWith("http://")) {
 
-            webView.loadUrl(channelUrl)
+            webView.loadUrl(
+    channelUrl,
+    mapOf("Referer" to "https://com.lotfi.tv")
+)
 
         } else {
             loading = false
