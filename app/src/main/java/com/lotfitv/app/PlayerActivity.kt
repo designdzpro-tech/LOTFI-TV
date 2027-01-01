@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
 class PlayerActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -34,12 +35,15 @@ class PlayerActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Color(0xFFE31B2B)
+                    primary = Color(0xFFE31B2B),
+                    background = Color.Black,
+                    surface = Color(0xFF19191E)
                 )
             ) {
                 OfficialChannelScreen(
                     channelName = channelName,
-                    channelUrl = channelUrl
+                    channelUrl = channelUrl,
+                    onClose = { finish() }
                 )
             }
         }
@@ -50,26 +54,68 @@ class PlayerActivity : ComponentActivity() {
 @Composable
 fun OfficialChannelScreen(
     channelName: String,
-    channelUrl: String
+    channelUrl: String,
+    onClose: () -> Unit
 ) {
     val context = LocalContext.current
 
-    var loading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf(false) }
-    var progress by remember { mutableIntStateOf(0) }
+    var loading by remember {
+        mutableStateOf(true)
+    }
 
-    val webView = remember(context) {
+    var error by remember {
+        mutableStateOf(false)
+    }
+
+    var progress by remember {
+        mutableIntStateOf(0)
+    }
+
+    var canGoBack by remember {
+        mutableStateOf(false)
+    }
+
+    val webView = remember {
         WebView(context)
     }
 
     DisposableEffect(webView) {
+
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
+
+            javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(false)
+
+            loadsImagesAutomatically = true
+            builtInZoomControls = false
+            displayZoomControls = false
         }
 
         webView.webViewClient = object : WebViewClient() {
+
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                request: WebResourceRequest
+            ): Boolean {
+
+                val scheme = request.url.scheme?.lowercase()
+
+                return when (scheme) {
+                    "http", "https" -> {
+                        // اترك روابط المواقع تفتح داخل WebView نفسه.
+                        false
+                    }
+
+                    else -> {
+                        // منع تحويل الروابط إلى تطبيقات خارجية.
+                        true
+                    }
+                }
+            }
+
             override fun onPageStarted(
                 view: WebView?,
                 url: String?,
@@ -77,6 +123,7 @@ fun OfficialChannelScreen(
             ) {
                 loading = true
                 error = false
+                canGoBack = view?.canGoBack() == true
             }
 
             override fun onPageFinished(
@@ -84,6 +131,7 @@ fun OfficialChannelScreen(
                 url: String?
             ) {
                 loading = false
+                canGoBack = view?.canGoBack() == true
             }
 
             override fun onReceivedError(
@@ -99,19 +147,24 @@ fun OfficialChannelScreen(
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+
             override fun onProgressChanged(
                 view: WebView?,
                 newProgress: Int
             ) {
                 progress = newProgress
+
                 if (newProgress >= 100) {
                     loading = false
                 }
             }
         }
 
-        if (channelUrl.isNotBlank()) {
+        if (channelUrl.startsWith("https://") ||
+            channelUrl.startsWith("http://")) {
+
             webView.loadUrl(channelUrl)
+
         } else {
             loading = false
             error = true
@@ -124,12 +177,8 @@ fun OfficialChannelScreen(
         }
     }
 
-    BackHandler {
-        if (webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            // Activity handles the system back button when no page history exists.
-        }
+    BackHandler(enabled = canGoBack) {
+        webView.goBack()
     }
 
     Column(
@@ -137,15 +186,29 @@ fun OfficialChannelScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF19191E))
-                .padding(12.dp),
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = { finishIfPossible(context) }) {
-                Text("إغلاق", color = Color.White)
+
+            TextButton(
+                onClick = {
+                    if (canGoBack) {
+                        webView.goBack()
+                    } else {
+                        onClose()
+                    }
+                }
+            ) {
+                Text(
+                    "رجوع",
+                    color = Color.White
+                )
             }
 
             Text(
@@ -153,35 +216,47 @@ fun OfficialChannelScreen(
                 color = Color.White,
                 modifier = Modifier.weight(1f)
             )
+
+            TextButton(
+                onClick = onClose
+            ) {
+                Text(
+                    "إغلاق",
+                    color = Color(0xFFE31B2B)
+                )
+            }
         }
 
         if (loading) {
             LinearProgressIndicator(
                 progress = { progress / 100f },
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFFE31B2B)
+                color = Color(0xFFE31B2B),
+                trackColor = Color(0xFF292929)
             )
         }
 
         if (error) {
-            Text(
-                "تعذر تحميل المصدر الرسمي. تحقق من الاتصال أو حاول لاحقاً.",
-                color = Color.White,
-                modifier = Modifier.padding(16.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "تعذر تحميل القناة. تحقق من اتصال الإنترنت أو حاول لاحقاً.",
+                    color = Color.White
+                )
+            }
+        } else {
+            AndroidView(
+                factory = {
+                    webView
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             )
         }
-
-        AndroidView(
-            factory = { webView },
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        )
-    }
-}
-
-private fun finishIfPossible(context: android.content.Context) {
-    if (context is ComponentActivity) {
-        context.finish()
     }
 }
