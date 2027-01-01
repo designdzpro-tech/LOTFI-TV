@@ -17,11 +17,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
 class PlayerActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -52,12 +52,14 @@ fun OfficialChannelScreen(
     channelName: String,
     channelUrl: String
 ) {
+    val context = LocalContext.current
+
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
 
-    val webView = remember {
-        WebView(androidx.compose.ui.platform.LocalContext.current)
+    val webView = remember(context) {
+        WebView(context)
     }
 
     DisposableEffect(webView) {
@@ -65,7 +67,6 @@ fun OfficialChannelScreen(
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
-            loadsImagesAutomatically = true
         }
 
         webView.webViewClient = object : WebViewClient() {
@@ -123,8 +124,12 @@ fun OfficialChannelScreen(
         }
     }
 
-    BackHandler(enabled = webView.canGoBack()) {
-        webView.goBack()
+    BackHandler {
+        if (webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            // Activity handles the system back button when no page history exists.
+        }
     }
 
     Column(
@@ -139,14 +144,8 @@ fun OfficialChannelScreen(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(
-                onClick = {
-                    if (webView.canGoBack()) {
-                        webView.goBack()
-                    }
-                }
-            ) {
-                Text("رجوع", color = Color.White)
+            TextButton(onClick = { finishIfPossible(context) }) {
+                Text("إغلاق", color = Color.White)
             }
 
             Text(
@@ -166,7 +165,7 @@ fun OfficialChannelScreen(
 
         if (error) {
             Text(
-                text = "تعذر تحميل المصدر الرسمي. تحقق من الاتصال أو حاول لاحقاً.",
+                "تعذر تحميل المصدر الرسمي. تحقق من الاتصال أو حاول لاحقاً.",
                 color = Color.White,
                 modifier = Modifier.padding(16.dp)
             )
@@ -175,8 +174,14 @@ fun OfficialChannelScreen(
         AndroidView(
             factory = { webView },
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .weight(1f)
         )
+    }
+}
+
+private fun finishIfPossible(context: android.content.Context) {
+    if (context is ComponentActivity) {
+        context.finish()
     }
 }
