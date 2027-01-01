@@ -1,3 +1,4 @@
+
 package com.lotfi.tv
 
 import android.content.Intent
@@ -39,30 +40,89 @@ private val categories = listOf(
 )
 
 private val channels = listOf(
-    TvChannel("قناة القرآن الكريم - مكة", "القرآن الكريم",
-        "https://www.aloula.sa/ar/live/qurantv", "البث الرسمي من المسجد الحرام"),
-    TvChannel("قناة السنة النبوية - المدينة", "القرآن الكريم",
-        "https://www.aloula.sa/ar/live/sunnatvsa", "البث الرسمي من المسجد النبوي"),
-    TvChannel("قناة اقرأ", "الإسلامية",
-        "https://iqraa.com/", "الموقع الرسمي لقناة اقرأ"),
-    TvChannel("الجزيرة مباشر", "الأخبار",
-        "https://www.aljazeera.net/live", "البث والأخبار من شبكة الجزيرة"),
-    TvChannel("فرانس 24 العربية", "الأخبار",
-        "https://www.france24.com/ar/", "المصدر الرسمي"),
-    TvChannel("سكاي نيوز عربية", "الأخبار",
-        "https://www.skynewsarabia.com/", "المصدر الرسمي"),
-    TvChannel("الجزيرة الوثائقية", "الوثائقيات",
-        "https://doc.aljazeera.net/", "برامج وثائقية متنوعة"),
-    TvChannel("NASA+", "الوثائقيات",
-        "https://plus.nasa.gov/live/", "برامج علمية واستكشاف الفضاء"),
-    TvChannel("beIN SPORTS XTRA", "beIN SPORTS",
-        "https://www.beinsportsxtra.com/", "المصدر الرسمي حسب التوفر الجغرافي"),
-    TvChannel("beIN SPORTS", "beIN SPORTS",
-        "https://www.bein.com/", "المنصة الرسمية وقد تتطلب اشتراكاً"),
-    TvChannel("FIFA+", "الرياضة العالمية",
-        "https://www.plus.fifa.com/", "محتوى رياضي رسمي حسب التوفر"),
-    TvChannel("Olympics", "الرياضة العالمية",
-        "https://olympics.com/", "المصدر الأولمبي الرسمي")
+
+    // القرآن الكريم
+    TvChannel(
+        "قناة القرآن الكريم - مكة",
+        "القرآن الكريم",
+        "https://www.youtube.com/embed/live_stream?channel=UCos52azQNBgW63_9uDJoPDA",
+        "البث الرسمي المباشر من المسجد الحرام"
+    ),
+
+    TvChannel(
+        "قناة السنة النبوية - المدينة",
+        "القرآن الكريم",
+        "https://www.youtube.com/embed/live_stream?channel=UCROKYPep-UuODNwyipe6JMw",
+        "البث الرسمي المباشر من المسجد النبوي"
+    ),
+
+    // القنوات الإسلامية
+    TvChannel(
+        "قناة اقرأ",
+        "الإسلامية",
+        "https://iqraa.com/",
+        "الموقع الرسمي لقناة اقرأ"
+    ),
+
+    // الأخبار
+    TvChannel(
+        "الجزيرة مباشر",
+        "الأخبار",
+        "https://www.aljazeera.net/live",
+        "البث والأخبار من شبكة الجزيرة"
+    ),
+
+    TvChannel(
+        "فرانس 24 العربية",
+        "الأخبار",
+        "https://www.france24.com/ar/",
+        "المصدر الرسمي"
+    ),
+
+    TvChannel(
+        "سكاي نيوز عربية",
+        "الأخبار",
+        "https://www.skynewsarabia.com/",
+        "المصدر الرسمي"
+    ),
+
+    // الوثائقيات
+    TvChannel(
+        "الجزيرة الوثائقية",
+        "الوثائقيات",
+        "https://doc.aljazeera.net/",
+        "برامج وثائقية متنوعة"
+    ),
+
+    TvChannel(
+        "NASA+",
+        "الوثائقيات",
+        "https://plus.nasa.gov/live/",
+        "برامج علمية واستكشاف الفضاء"
+    ),
+
+    // beIN SPORTS - تؤجل برمجة IPTV إلى مرحلة لاحقة
+    TvChannel(
+        "الموقع الرسمي beIN SPORTS",
+        "beIN SPORTS",
+        "https://www.bein.com/",
+        "الموقع الرسمي وقد يتطلب اشتراكاً"
+    ),
+
+    // الرياضة العالمية
+    TvChannel(
+        "FIFA+",
+        "الرياضة العالمية",
+        "https://www.plus.fifa.com/",
+        "محتوى رياضي رسمي حسب التوفر"
+    ),
+
+    TvChannel(
+        "Olympics",
+        "الرياضة العالمية",
+        "https://olympics.com/",
+        "المصدر الأولمبي الرسمي"
+    )
 )
 
 private val bg = Color(0xFF0B0B0D)
@@ -72,6 +132,7 @@ private val white = Color(0xFFF5F5F5)
 private val grey = Color(0xFFB8B8C0)
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -91,6 +152,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ChannelHome() {
+
     val context = LocalContext.current
 
     var selected by remember {
@@ -103,8 +165,10 @@ fun ChannelHome() {
 
     val displayed = channels.filter {
         it.category == selected &&
-            (it.name.contains(search, true) ||
-             it.description.contains(search, true))
+            (
+                it.name.contains(search, true) ||
+                it.description.contains(search, true)
+            )
     }
 
     Column(
@@ -114,8 +178,9 @@ fun ChannelHome() {
             .statusBarsPadding()
             .padding(horizontal = 16.dp)
     ) {
+
         Text(
-            "LOTFI TV",
+            text = "LOTFI TV",
             color = red,
             fontSize = 29.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -128,20 +193,24 @@ fun ChannelHome() {
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+
             categories.forEach { category ->
+
                 FilterChip(
                     selected = selected == category,
                     onClick = {
                         selected = category
                         search = ""
                     },
-                    label = { Text(category) }
+                    label = {
+                        Text(category)
+                    }
                 )
             }
         }
 
         Text(
-            selected,
+            text = selected,
             color = white,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -151,11 +220,13 @@ fun ChannelHome() {
         )
 
         if (selected == "الإعدادات") {
+
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+
                 Text(
-                    "الفئات المستبعدة:",
+                    text = "الفئات المستبعدة:",
                     color = white,
                     fontWeight = FontWeight.Bold
                 )
@@ -166,19 +237,29 @@ fun ChannelHome() {
                     "قنوات القمار",
                     "قنوات الموسيقى والأغاني"
                 ).forEach {
-                    Text("• $it", color = grey)
+                    Text(
+                        text = "• $it",
+                        color = grey
+                    )
                 }
             }
+
         } else {
+
             OutlinedTextField(
                 value = search,
-                onValueChange = { search = it },
+                onValueChange = {
+                    search = it
+                },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("البحث عن قناة") }
+                label = {
+                    Text("البحث عن قناة")
+                }
             )
 
             if (displayed.isEmpty()) {
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -186,11 +267,13 @@ fun ChannelHome() {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "لا توجد قنوات في هذه الفئة",
+                        text = "لا توجد قنوات في هذه الفئة",
                         color = grey
                     )
                 }
+
             } else {
+
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -198,7 +281,9 @@ fun ChannelHome() {
                     contentPadding = PaddingValues(vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+
                     items(displayed) { channel ->
+
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
@@ -206,20 +291,22 @@ fun ChannelHome() {
                                 containerColor = card
                             )
                         ) {
+
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(16.dp),
                                 horizontalAlignment = Alignment.End
                             ) {
+
                                 Text(
-                                    "مصدر رسمي",
+                                    text = "مصدر القناة",
                                     color = red,
                                     fontSize = 12.sp
                                 )
 
                                 Text(
-                                    channel.name,
+                                    text = channel.name,
                                     color = white,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
@@ -227,20 +314,23 @@ fun ChannelHome() {
                                 )
 
                                 Text(
-                                    channel.description,
+                                    text = channel.description,
                                     color = grey
                                 )
 
                                 Button(
                                     onClick = {
+
                                         val intent = Intent(
                                             context,
                                             PlayerActivity::class.java
                                         ).apply {
+
                                             putExtra(
                                                 "CHANNEL_NAME",
                                                 channel.name
                                             )
+
                                             putExtra(
                                                 "CHANNEL_URL",
                                                 channel.url
