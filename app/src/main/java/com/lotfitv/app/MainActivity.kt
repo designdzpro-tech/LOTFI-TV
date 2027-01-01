@@ -1,16 +1,16 @@
+
 package com.lotfi.tv
 
 import android.content.Intent
-import androidx.compose.foundation.horizontalScroll
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -40,78 +40,30 @@ private val categories = listOf(
 )
 
 private val channels = listOf(
-    TvChannel(
-        "قناة القرآن الكريم - مكة",
-        "القرآن الكريم",
-        "https://www.aloula.sa/ar/live/qurantv",
-        "البث الرسمي من المسجد الحرام"
-    ),
-    TvChannel(
-        "قناة السنة النبوية - المدينة",
-        "القرآن الكريم",
-        "https://www.aloula.sa/ar/live/sunnatvsa",
-        "البث الرسمي من المسجد النبوي"
-    ),
-    TvChannel(
-        "قناة اقرأ",
-        "الإسلامية",
-        "https://iqraa.com/",
-        "الموقع الرسمي لقناة اقرأ"
-    ),
-    TvChannel(
-        "الجزيرة مباشر",
-        "الأخبار",
-        "https://www.aljazeera.net/live",
-        "البث والأخبار من شبكة الجزيرة"
-    ),
-    TvChannel(
-        "فرانس 24 العربية",
-        "الأخبار",
-        "https://www.france24.com/ar/",
-        "المصدر الرسمي"
-    ),
-    TvChannel(
-        "سكاي نيوز عربية",
-        "الأخبار",
-        "https://www.skynewsarabia.com/",
-        "المصدر الرسمي"
-    ),
-    TvChannel(
-        "الجزيرة الوثائقية",
-        "الوثائقيات",
-        "https://doc.aljazeera.net/",
-        "برامج وثائقية متنوعة"
-    ),
-    TvChannel(
-        "NASA+",
-        "الوثائقيات",
-        "https://plus.nasa.gov/live/",
-        "برامج علمية واستكشاف الفضاء"
-    ),
-    TvChannel(
-        "beIN SPORTS XTRA",
-        "beIN SPORTS",
-        "https://www.beinsportsxtra.com/",
-        "المصدر الرسمي - حسب التوفر الجغرافي"
-    ),
-    TvChannel(
-        "beIN SPORTS",
-        "beIN SPORTS",
-        "https://www.bein.com/",
-        "المنصة الرسمية - قد تتطلب اشتراكاً"
-    ),
-    TvChannel(
-        "FIFA+",
-        "الرياضة العالمية",
-        "https://www.plus.fifa.com/",
-        "محتوى رياضي رسمي حسب التوفر"
-    ),
-    TvChannel(
-        "Olympics",
-        "الرياضة العالمية",
-        "https://olympics.com/",
-        "المصدر الأولمبي الرسمي"
-    )
+    TvChannel("قناة القرآن الكريم - مكة", "القرآن الكريم",
+        "https://www.aloula.sa/ar/live/qurantv", "البث الرسمي من المسجد الحرام"),
+    TvChannel("قناة السنة النبوية - المدينة", "القرآن الكريم",
+        "https://www.aloula.sa/ar/live/sunnatvsa", "البث الرسمي من المسجد النبوي"),
+    TvChannel("قناة اقرأ", "الإسلامية",
+        "https://iqraa.com/", "الموقع الرسمي لقناة اقرأ"),
+    TvChannel("الجزيرة مباشر", "الأخبار",
+        "https://www.aljazeera.net/live", "البث والأخبار من شبكة الجزيرة"),
+    TvChannel("فرانس 24 العربية", "الأخبار",
+        "https://www.france24.com/ar/", "المصدر الرسمي"),
+    TvChannel("سكاي نيوز عربية", "الأخبار",
+        "https://www.skynewsarabia.com/", "المصدر الرسمي"),
+    TvChannel("الجزيرة الوثائقية", "الوثائقيات",
+        "https://doc.aljazeera.net/", "برامج وثائقية متنوعة"),
+    TvChannel("NASA+", "الوثائقيات",
+        "https://plus.nasa.gov/live/", "برامج علمية واستكشاف الفضاء"),
+    TvChannel("beIN SPORTS XTRA", "beIN SPORTS",
+        "https://www.beinsportsxtra.com/", "المصدر الرسمي حسب التوفر الجغرافي"),
+    TvChannel("beIN SPORTS", "beIN SPORTS",
+        "https://www.bein.com/", "المنصة الرسمية وقد تتطلب اشتراكاً"),
+    TvChannel("FIFA+", "الرياضة العالمية",
+        "https://www.plus.fifa.com/", "محتوى رياضي رسمي حسب التوفر"),
+    TvChannel("Olympics", "الرياضة العالمية",
+        "https://olympics.com/", "المصدر الأولمبي الرسمي")
 )
 
 private val bg = Color(0xFF0B0B0D)
@@ -121,7 +73,6 @@ private val white = Color(0xFFF5F5F5)
 private val grey = Color(0xFFB8B8C0)
 
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -141,7 +92,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ChannelHome() {
-
     val context = LocalContext.current
 
     var selected by remember {
@@ -154,8 +104,8 @@ fun ChannelHome() {
 
     val displayed = channels.filter {
         it.category == selected &&
-        (it.name.contains(search, true) ||
-         it.description.contains(search, true))
+            (it.name.contains(search, true) ||
+             it.description.contains(search, true))
     }
 
     Column(
@@ -165,7 +115,6 @@ fun ChannelHome() {
             .statusBarsPadding()
             .padding(horizontal = 16.dp)
     ) {
-
         Text(
             "LOTFI TV",
             color = red,
@@ -177,9 +126,7 @@ fun ChannelHome() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(
-                    androidx.compose.foundation.rememberScrollState()
-                ),
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             categories.forEach { category ->
@@ -205,20 +152,13 @@ fun ChannelHome() {
         )
 
         if (selected == "الإعدادات") {
-
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "فلترة المحتوى الممنوع مفعّلة",
-                    color = Color(0xFF55C98A),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
                     "الفئات المستبعدة:",
-                    color = white
+                    color = white,
+                    fontWeight = FontWeight.Bold
                 )
 
                 listOf(
@@ -229,15 +169,8 @@ fun ChannelHome() {
                 ).forEach {
                     Text("• $it", color = grey)
                 }
-
-                Text(
-                    "مصادر القنوات الرسمية قد تختلف في التوفر حسب البلد وحقوق البث.",
-                    color = grey
-                )
             }
-
         } else {
-
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
@@ -247,9 +180,10 @@ fun ChannelHome() {
             )
 
             if (displayed.isEmpty()) {
-
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -257,17 +191,15 @@ fun ChannelHome() {
                         color = grey
                     )
                 }
-
             } else {
-
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
                     contentPadding = PaddingValues(vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-
                     items(displayed) { channel ->
-
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
@@ -275,14 +207,12 @@ fun ChannelHome() {
                                 containerColor = card
                             )
                         ) {
-
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(16.dp),
                                 horizontalAlignment = Alignment.End
                             ) {
-
                                 Text(
                                     "مصدر رسمي",
                                     color = red,
@@ -303,18 +233,25 @@ fun ChannelHome() {
                                 )
 
                                 Button(
-                                    
-onClick = {
-    val intent = Intent(
-        context,
-        PlayerActivity::class.java
-    ).apply {
-        putExtra("CHANNEL_NAME", channel.name)
-        putExtra("CHANNEL_URL", channel.url)
-    }
+                                    onClick = {
+                                        val intent = Intent(
+                                            context,
+                                            PlayerActivity::class.java
+                                        ).apply {
+                                            putExtra(
+                                                "CHANNEL_NAME",
+                                                channel.name
+                                            )
+                                            putExtra(
+                                                "CHANNEL_URL",
+                                                channel.url
+                                            )
+                                        }
 
-    context.startActivity(intent)
-}
+                                        context.startActivity(intent)
+                                    },
+                                    modifier = Modifier.padding(top = 12.dp)
+                                ) {
                                     Text("فتح القناة")
                                 }
                             }
