@@ -1,5 +1,6 @@
 package com.lotfi.tv
 
+import android.content.Intent
 import androidx.compose.foundation.horizontalScroll
 import android.content.Intent
 import android.net.Uri
