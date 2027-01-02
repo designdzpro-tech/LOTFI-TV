@@ -46,7 +46,6 @@ private val categories = listOf(
 
 private val channels = listOf(
 
-    // القرآن الكريم
     TvChannel(
         "quran_1",
         "الشيخ عبد الرحمن السديس",
@@ -83,7 +82,6 @@ private val channels = listOf(
         listOf(ChannelQuality("البث المتاح", "1362051"))
     ),
 
-    // القنوات الإسلامية
     TvChannel(
         "islamic_1",
         "قناة المجد للقرآن الكريم",
@@ -109,7 +107,6 @@ private val channels = listOf(
         "برامج علمية وإسلامية"
     ),
 
-    // القنوات الإخبارية
     TvChannel(
         "news_1",
         "الجزيرة",
@@ -139,7 +136,6 @@ private val channels = listOf(
         listOf(ChannelQuality("البث المتاح", "250181"))
     ),
 
-    // الأشرطة العلمية والوثائقية
     TvChannel(
         "doc_1",
         "الجزيرة الوثائقية",
@@ -154,7 +150,6 @@ private val channels = listOf(
         listOf(ChannelQuality("البث المتاح", "250157"))
     ),
 
-    // القنوات الرياضية
     TvChannel(
         "sport_1",
         "قناة الكأس 1",
@@ -198,8 +193,7 @@ private val channels = listOf(
         listOf(ChannelQuality("HD", "584486"))
     ),
 
-    // beIN SPORTS
-    // معرّفات هذه القنوات تحتاج إلى اختبار قبل اعتمادها.
+    // معرّفات beIN تحتاج إلى اختبار قبل اعتمادها.
     TvChannel(
         "bein_1",
         "beIN SPORTS 1",
@@ -268,7 +262,6 @@ private val channels = listOf(
     )
 )
 
-// ألوان الواجهة الحالية
 private val bg = Color(0xFF0B0B0D)
 private val card = Color(0xFF19191E)
 private val red = Color(0xFFE31B2B)
@@ -462,7 +455,6 @@ private fun ChannelCard(channel: TvChannel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     channel.qualities.forEach { quality ->
-
                         FilterChip(
                             selected = selectedQuality == quality,
                             onClick = {
@@ -481,19 +473,77 @@ private fun ChannelCard(channel: TvChannel) {
                         val quality = selectedQuality
                             ?: return@Button
 
-                        val streamId = quality.streamId.toIntOrNull()
+                        val streamId =
+                            quality.streamId.toIntOrNull()
+                                ?: return@Button
 
-                        if (streamId == null) {
-                            return@Button
+                        val categoryChannels = channels.filter {
+                            it.category == channel.category &&
+                                it.qualities.isNotEmpty()
                         }
+
+                        val channelNames =
+                            categoryChannels.map {
+                                it.name
+                            }.toTypedArray()
+
+                        val channelStreamIds =
+                            categoryChannels.map { item ->
+
+                                if (item.id == channel.id) {
+                                    streamId
+                                } else {
+                                    item.qualities.first()
+                                        .streamId.toIntOrNull() ?: -1
+                                }
+
+                            }.toIntArray()
+
+                        val channelQualityLabels =
+                            categoryChannels.map { item ->
+
+                                if (item.id == channel.id) {
+                                    quality.label
+                                } else {
+                                    item.qualities.first().label
+                                }
+
+                            }.toTypedArray()
 
                         val intent = Intent(
                             context,
                             PlayerActivity::class.java
                         ).apply {
-                            putExtra("CHANNEL_NAME", channel.name)
-                            putExtra("STREAM_ID", streamId)
-                            putExtra("CHANNEL_QUALITY", quality.label)
+
+                            putExtra(
+                                PlayerActivity.EXTRA_CHANNEL_NAME,
+                                channel.name
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_STREAM_ID,
+                                streamId
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_CHANNEL_QUALITY,
+                                quality.label
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_CHANNEL_NAMES,
+                                channelNames
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_STREAM_IDS,
+                                channelStreamIds
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_QUALITY_LABELS,
+                                channelQualityLabels
+                            )
                         }
 
                         context.startActivity(intent)
