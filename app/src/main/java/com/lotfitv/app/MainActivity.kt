@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,106 +22,251 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-data class TvChannel(
+private data class ChannelQuality(
+    val label: String,
+    val streamId: String
+)
+
+private data class TvChannel(
+    val id: String,
     val name: String,
     val category: String,
-    val url: String,
-    val description: String
+    val description: String,
+    val qualities: List<ChannelQuality> = emptyList()
 )
 
 private val categories = listOf(
-    "القرآن الكريم",
-    "الإسلامية",
-    "الأخبار",
-    "الوثائقيات",
-    "beIN SPORTS",
-    "الرياضة العالمية",
+    "قنوات القرآن الكريم",
+    "القنوات الإسلامية",
+    "القنوات الإخبارية",
+    "قنوات الأشرطة العلمية والوثائقية",
+    "القنوات الرياضية",
+    "قنوات beIN SPORTS",
     "الإعدادات"
 )
 
+// معرّفات القنوات المستخرجة من قوائم المزود.
+// لا تُعتبر جميعها قنوات مختبرة.
 private val channels = listOf(
 
     // القرآن الكريم
     TvChannel(
-        "قناة القرآن الكريم - مكة",
-        "القرآن الكريم",
-        "https://www.youtube.com/embed/live_stream?channel=UCos52azQNBgW63_9uDJoPDA",
-        "البث الرسمي المباشر من المسجد الحرام"
+        "quran_1",
+        "الشيخ عبد الرحمن السديس",
+        "قنوات القرآن الكريم",
+        "تلاوات القرآن الكريم",
+        listOf(ChannelQuality("البث المتاح", "1362025"))
     ),
-
     TvChannel(
-        "قناة السنة النبوية - المدينة",
-        "القرآن الكريم",
-        "https://www.youtube.com/embed/live_stream?channel=UCROKYPep-UuODNwyipe6JMw",
-        "البث الرسمي المباشر من المسجد النبوي"
+        "quran_2",
+        "الشيخ مشاري العفاسي",
+        "قنوات القرآن الكريم",
+        "تلاوات القرآن الكريم",
+        listOf(ChannelQuality("البث المتاح", "1362015"))
+    ),
+    TvChannel(
+        "quran_3",
+        "الشيخ ماهر المعيقلي",
+        "قنوات القرآن الكريم",
+        "تلاوات القرآن الكريم",
+        listOf(ChannelQuality("البث المتاح", "1362043"))
+    ),
+    TvChannel(
+        "quran_4",
+        "الشيخ عبد الباسط عبد الصمد",
+        "قنوات القرآن الكريم",
+        "تلاوات القرآن الكريم",
+        listOf(ChannelQuality("البث المتاح", "1362050"))
+    ),
+    TvChannel(
+        "quran_5",
+        "الشيخ أحمد العجمي",
+        "قنوات القرآن الكريم",
+        "تلاوات القرآن الكريم",
+        listOf(ChannelQuality("البث المتاح", "1362051"))
     ),
 
     // القنوات الإسلامية
     TvChannel(
+        "islamic_1",
+        "قناة المجد للقرآن الكريم",
+        "القنوات الإسلامية",
+        "قناة إسلامية"
+    ),
+    TvChannel(
+        "islamic_2",
+        "قناة الرحمة",
+        "القنوات الإسلامية",
+        "برامج إسلامية"
+    ),
+    TvChannel(
+        "islamic_3",
+        "قناة الرسالة",
+        "القنوات الإسلامية",
+        "برامج إسلامية"
+    ),
+    TvChannel(
+        "islamic_4",
         "قناة اقرأ",
-        "الإسلامية",
-        "https://iqraa.com/",
-        "الموقع الرسمي لقناة اقرأ"
+        "القنوات الإسلامية",
+        "برامج علمية وإسلامية"
     ),
 
     // الأخبار
     TvChannel(
-        "الجزيرة مباشر",
-        "الأخبار",
-        "https://www.aljazeera.net/live",
-        "البث والأخبار من شبكة الجزيرة"
+        "news_1",
+        "الجزيرة",
+        "القنوات الإخبارية",
+        "قناة إخبارية",
+        listOf(ChannelQuality("FHD", "250187"))
     ),
-
     TvChannel(
+        "news_2",
+        "العربية",
+        "القنوات الإخبارية",
+        "قناة إخبارية",
+        listOf(ChannelQuality("البث المتاح", "250185"))
+    ),
+    TvChannel(
+        "news_3",
         "فرانس 24 العربية",
-        "الأخبار",
-        "https://www.france24.com/ar/",
-        "المصدر الرسمي"
+        "القنوات الإخبارية",
+        "قناة إخبارية",
+        listOf(ChannelQuality("البث المتاح", "250172"))
     ),
-
     TvChannel(
+        "news_4",
         "سكاي نيوز عربية",
-        "الأخبار",
-        "https://www.skynewsarabia.com/",
-        "المصدر الرسمي"
+        "القنوات الإخبارية",
+        "قناة إخبارية",
+        listOf(ChannelQuality("البث المتاح", "250181"))
     ),
 
-    // الوثائقيات
+    // الأشرطة العلمية والوثائقية
     TvChannel(
+        "doc_1",
         "الجزيرة الوثائقية",
-        "الوثائقيات",
-        "https://doc.aljazeera.net/",
-        "برامج وثائقية متنوعة"
+        "قنوات الأشرطة العلمية والوثائقية",
+        "برامج وثائقية"
+    ),
+    TvChannel(
+        "doc_2",
+        "CGTN Documentary",
+        "قنوات الأشرطة العلمية والوثائقية",
+        "برامج وثائقية",
+        listOf(ChannelQuality("البث المتاح", "250157"))
     ),
 
+    // الرياضة
     TvChannel(
-        "NASA+",
-        "الوثائقيات",
-        "https://plus.nasa.gov/live/",
-        "برامج علمية واستكشاف الفضاء"
+        "sport_1",
+        "قناة الكأس 1",
+        "القنوات الرياضية",
+        "قناة رياضية",
+        listOf(ChannelQuality("HEVC", "584498"))
+    ),
+    TvChannel(
+        "sport_2",
+        "قناة الكأس 2",
+        "القنوات الرياضية",
+        "قناة رياضية",
+        listOf(ChannelQuality("HEVC", "584496"))
+    ),
+    TvChannel(
+        "sport_3",
+        "قناة الكأس 3",
+        "القنوات الرياضية",
+        "قناة رياضية",
+        listOf(ChannelQuality("HEVC", "1205204"))
+    ),
+    TvChannel(
+        "sport_4",
+        "ON TIME SPORTS",
+        "القنوات الرياضية",
+        "قناة رياضية",
+        listOf(ChannelQuality("UHD", "584468"))
+    ),
+    TvChannel(
+        "sport_5",
+        "ON TIME SPORTS 2",
+        "القنوات الرياضية",
+        "قناة رياضية",
+        listOf(ChannelQuality("UHD", "584467"))
+    ),
+    TvChannel(
+        "sport_6",
+        "دبي الرياضية 1",
+        "القنوات الرياضية",
+        "قناة رياضية",
+        listOf(ChannelQuality("HD", "584486"))
     ),
 
-    // beIN SPORTS - تؤجل برمجة IPTV إلى مرحلة لاحقة
+    // beIN SPORTS
     TvChannel(
-        "الموقع الرسمي beIN SPORTS",
-        "beIN SPORTS",
-        "https://www.bein.com/",
-        "الموقع الرسمي وقد يتطلب اشتراكاً"
+        "bein_1",
+        "beIN SPORTS 1",
+        "قنوات beIN SPORTS",
+        "قناة رياضية",
+        listOf(
+            ChannelQuality("8K", "1178453"),
+            ChannelQuality("SD", "1178433"),
+            ChannelQuality("LQ", "1178416")
+        )
     ),
-
-    // الرياضة العالمية
     TvChannel(
-        "FIFA+",
-        "الرياضة العالمية",
-        "https://www.plus.fifa.com/",
-        "محتوى رياضي رسمي حسب التوفر"
+        "bein_2",
+        "beIN SPORTS 2",
+        "قنوات beIN SPORTS",
+        "قناة رياضية",
+        listOf(
+            ChannelQuality("8K", "1178452"),
+            ChannelQuality("SD", "1178432"),
+            ChannelQuality("LQ", "1178415")
+        )
     ),
-
     TvChannel(
-        "Olympics",
-        "الرياضة العالمية",
-        "https://olympics.com/",
-        "المصدر الأولمبي الرسمي"
+        "bein_3",
+        "beIN SPORTS 3",
+        "قنوات beIN SPORTS",
+        "قناة رياضية",
+        listOf(
+            ChannelQuality("8K", "1178451"),
+            ChannelQuality("SD", "1178431"),
+            ChannelQuality("LQ", "1178414")
+        )
+    ),
+    TvChannel(
+        "bein_xtra_1",
+        "beIN SPORTS 1 XTRA",
+        "قنوات beIN SPORTS",
+        "قناة رياضية إضافية",
+        listOf(
+            ChannelQuality("8K", "1178444"),
+            ChannelQuality("SD", "1178424"),
+            ChannelQuality("LQ", "1178407")
+        )
+    ),
+    TvChannel(
+        "bein_xtra_2",
+        "beIN SPORTS 2 XTRA",
+        "قنوات beIN SPORTS",
+        "قناة رياضية إضافية",
+        listOf(
+            ChannelQuality("8K", "1178443"),
+            ChannelQuality("SD", "1178423"),
+            ChannelQuality("LQ", "1178406")
+        )
+    ),
+    TvChannel(
+        "bein_xtra_3",
+        "beIN SPORTS 3 XTRA",
+        "قنوات beIN SPORTS",
+        "قناة رياضية إضافية",
+        listOf(
+            ChannelQuality("8K", "1178442"),
+            ChannelQuality("SD", "1178422"),
+            ChannelQuality("LQ", "1178405")
+        )
     )
 )
 
@@ -131,7 +277,6 @@ private val white = Color(0xFFF5F5F5)
 private val grey = Color(0xFFB8B8C0)
 
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -150,8 +295,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ChannelHome() {
-
+private fun ChannelHome() {
     val context = LocalContext.current
 
     var selected by remember {
@@ -164,10 +308,10 @@ fun ChannelHome() {
 
     val displayed = channels.filter {
         it.category == selected &&
-            (
-                it.name.contains(search, true) ||
-                it.description.contains(search, true)
-            )
+        (
+            it.name.contains(search, ignoreCase = true) ||
+            it.description.contains(search, ignoreCase = true)
+        )
     }
 
     Column(
@@ -192,18 +336,14 @@ fun ChannelHome() {
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-
             categories.forEach { category ->
-
                 FilterChip(
                     selected = selected == category,
                     onClick = {
                         selected = category
                         search = ""
                     },
-                    label = {
-                        Text(category)
-                    }
+                    label = { Text(category) }
                 )
             }
         }
@@ -211,54 +351,23 @@ fun ChannelHome() {
         Text(
             text = selected,
             color = white,
-            fontSize = 22.sp,
+            fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 18.dp)
+            modifier = Modifier.padding(vertical = 16.dp)
         )
 
         if (selected == "الإعدادات") {
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-
-                Text(
-                    text = "الفئات المستبعدة:",
-                    color = white,
-                    fontWeight = FontWeight.Bold
-                )
-
-                listOf(
-                    "قنوات الأفلام",
-                    "قنوات البالغين",
-                    "قنوات القمار",
-                    "قنوات الموسيقى والأغاني"
-                ).forEach {
-                    Text(
-                        text = "• $it",
-                        color = grey
-                    )
-                }
-            }
-
+            SettingsContent()
         } else {
-
             OutlinedTextField(
                 value = search,
-                onValueChange = {
-                    search = it
-                },
+                onValueChange = { search = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = {
-                    Text("البحث عن قناة")
-                }
+                label = { Text("البحث عن قناة") }
             )
 
             if (displayed.isEmpty()) {
-
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -266,13 +375,11 @@ fun ChannelHome() {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "لا توجد قنوات في هذه الفئة",
+                        "لا توجد قنوات في هذا القسم",
                         color = grey
                     )
                 }
-
             } else {
-
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -280,73 +387,128 @@ fun ChannelHome() {
                     contentPadding = PaddingValues(vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-
-                    items(displayed) { channel ->
-
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = card
-                            )
-                        ) {
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalAlignment = Alignment.End
-                            ) {
-
-                                Text(
-                                    text = "مصدر القناة",
-                                    color = red,
-                                    fontSize = 12.sp
-                                )
-
-                                Text(
-                                    text = channel.name,
-                                    color = white,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(vertical = 8.dp)
-                                )
-
-                                Text(
-                                    text = channel.description,
-                                    color = grey
-                                )
-
-                                Button(
-                                    onClick = {
-
-                                        val intent = Intent(
-                                            context,
-                                            PlayerActivity::class.java
-                                        ).apply {
-
-                                            putExtra(
-                                                "CHANNEL_NAME",
-                                                channel.name
-                                            )
-
-                                            putExtra(
-                                                "CHANNEL_URL",
-                                                channel.url
-                                            )
-                                        }
-
-                                        context.startActivity(intent)
-                                    },
-                                    modifier = Modifier.padding(top = 12.dp)
-                                ) {
-                                    Text("فتح القناة")
-                                }
-                            }
-                        }
+                    items(
+                        displayed,
+                        key = { it.id }
+                    ) { channel ->
+                        ChannelCard(channel)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ChannelCard(channel: TvChannel) {
+    val context = LocalContext.current
+
+    var selectedQuality by remember(channel.id) {
+        mutableStateOf(channel.qualities.firstOrNull())
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = card
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.End
+        ) {
+            Text(
+                text = channel.name,
+                color = white,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = channel.description,
+                color = grey,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+
+            if (channel.qualities.isNotEmpty()) {
+                Text(
+                    text = "جودة الصورة",
+                    color = grey,
+                    modifier = Modifier.padding(top = 14.dp)
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    channel.qualities.forEach { quality ->
+                        FilterChip(
+                            selected = selectedQuality == quality,
+                            onClick = {
+                                selectedQuality = quality
+                            },
+                            label = {
+                                Text(quality.label)
+                            }
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        val quality = selectedQuality ?: return@Button
+
+                        val intent = Intent(
+                            context,
+                            PlayerActivity::class.java
+                        ).apply {
+                            putExtra("CHANNEL_NAME", channel.name)
+                            putExtra("STREAM_ID", quality.streamId)
+                            putExtra("CHANNEL_QUALITY", quality.label)
+                        }
+
+                        context.startActivity(intent)
+                    },
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
+                    Text("فتح القناة")
+                }
+            } else {
+                Text(
+                    text = "مصدر البث غير مضاف حالياً",
+                    color = grey,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsContent() {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            text = "إعدادات التطبيق",
+            color = white,
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp
+        )
+
+        Text(
+            text = "إدارة القنوات وجودة العرض وإعدادات المشغّل",
+            color = grey
+        )
+
+        Text(
+            text = "سيتم إضافة إعدادات الحساب ومصادر البث في مرحلة لاحقة.",
+            color = grey
+        )
     }
 }
