@@ -1,9 +1,11 @@
+
 package com.lotfi.tv
 
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -267,40 +269,153 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
+
             var selectedTheme by remember {
                 mutableStateOf(loadLotfiTheme(this))
             }
 
+            var selectedCategory by remember {
+                mutableStateOf<String?>(null)
+            }
+
+            var showAppSettings by remember {
+                mutableStateOf(false)
+            }
+
+            BackHandler(
+                enabled = selectedCategory != null || showAppSettings
+            ) {
+                if (showAppSettings) {
+                    showAppSettings = false
+                } else {
+                    selectedCategory = null
+                }
+            }
+
             LotfiTheme(mode = selectedTheme) {
-                ChannelHome(
-                    selectedTheme = selectedTheme,
-                    onThemeChanged = { newTheme ->
-                        saveLotfiTheme(this, newTheme)
-                        selectedTheme = newTheme
-                    }
-                )
+
+                if (selectedCategory == null) {
+
+                    LotfiDashboard(
+                        onOpenCategory = { category ->
+                            if (categories.contains(category)) {
+                                selectedCategory = category
+                            }
+                        },
+                        onOpenSettings = {
+                            showAppSettings = true
+                        }
+                    )
+
+                } else {
+
+                    ChannelHome(
+                        selectedCategory = selectedCategory!!,
+                        onBack = {
+                            selectedCategory = null
+                        }
+                    )
+                }
+
+                if (showAppSettings) {
+
+                    AppSettingsDialog(
+                        selectedTheme = selectedTheme,
+                        onThemeChanged = { newTheme ->
+                            saveLotfiTheme(this, newTheme)
+                            selectedTheme = newTheme
+                        },
+                        onDismiss = {
+                            showAppSettings = false
+                        },
+                        onOpenIptvSettings = {
+                            showAppSettings = false
+                            startActivity(
+                                Intent(
+                                    this,
+                                    IPTVSettingsActivity::class.java
+                                )
+                            )
+                        }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ChannelHome(
+private fun AppSettingsDialog(
     selectedTheme: LotfiThemeMode,
-    onThemeChanged: (LotfiThemeMode) -> Unit
+    onThemeChanged: (LotfiThemeMode) -> Unit,
+    onDismiss: () -> Unit,
+    onOpenIptvSettings: () -> Unit
 ) {
     val palette = LocalLotfiPalette.current
 
-    var selectedCategory by remember {
-        mutableStateOf(categories.first())
-    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.surface,
+        title = {
+            Text(
+                "إعدادات LOTFI TV",
+                color = palette.text
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    "المظهر والستايل",
+                    color = palette.primary,
+                    fontWeight = FontWeight.Bold
+                )
 
-    var search by remember {
+                ThemeSelector(
+                    selectedTheme = selectedTheme,
+                    onThemeChanged = onThemeChanged
+                )
+
+                HorizontalDivider(color = palette.border)
+
+                Text(
+                    "اتصال IPTV",
+                    color = palette.text,
+                    fontWeight = FontWeight.Bold
+                )
+
+                OutlinedButton(
+                    onClick = onOpenIptvSettings,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "إعداد بيانات الاتصال",
+                        color = palette.primary
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    "إغلاق",
+                    color = palette.primary
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun ChannelHome(
+    selectedCategory: String,
+    onBack: () -> Unit
+) {
+    val palette = LocalLotfiPalette.current
+
+    var search by remember(selectedCategory) {
         mutableStateOf("")
-    }
-
-    var showSettings by remember {
-        mutableStateOf(false)
     }
 
     val displayed = channels.filter { channel ->
@@ -319,99 +434,35 @@ private fun ChannelHome(
             .padding(horizontal = 16.dp)
     ) {
 
-        // رأس التطبيق
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 18.dp),
+                .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            TextButton(onClick = onBack) {
+                Text(
+                    "رجوع",
+                    color = palette.primary
+                )
+            }
+
             Text(
-                text = "LOTFI TV",
+                "LOTFI TV",
                 color = palette.primary,
-                fontSize = 27.sp,
+                fontSize = 25.sp,
                 fontWeight = FontWeight.ExtraBold
             )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        showSettings = true
-                    },
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        palette.border
-                    )
-                ) {
-                    Text(
-                        "الإعدادات",
-                        color = palette.primary
-                    )
-                }
-            }
         }
-
-        // قائمة الأقسام
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            categories.forEach { category ->
-
-                val isSelected = selectedCategory == category
-
-                Surface(
-                    onClick = {
-                        selectedCategory = category
-                        search = ""
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isSelected) {
-                        palette.selectedCard
-                    } else {
-                        palette.card
-                    },
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (isSelected) palette.primary
-                        else palette.border
-                    )
-                ) {
-                    Text(
-                        text = category,
-                        color = if (isSelected) {
-                            palette.primary
-                        } else {
-                            palette.text
-                        },
-                        modifier = Modifier.padding(
-                            horizontal = 15.dp,
-                            vertical = 12.dp
-                        ),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
-
-        // عنوان القسم
 
         Text(
             text = selectedCategory,
             color = palette.text,
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(vertical = 16.dp)
+            modifier = Modifier.padding(vertical = 12.dp)
         )
-
-        // البحث
 
         OutlinedTextField(
             value = search,
@@ -432,8 +483,6 @@ private fun ChannelHome(
             )
         )
 
-        // محتوى القنوات
-
         if (displayed.isEmpty()) {
 
             Box(
@@ -443,7 +492,7 @@ private fun ChannelHome(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "لا توجد قنوات في هذا القسم",
+                    "لا توجد قنوات في هذا القسم",
                     color = palette.mutedText
                 )
             }
@@ -465,76 +514,6 @@ private fun ChannelHome(
                 }
             }
         }
-    }
-
-    if (showSettings) {
-        AlertDialog(
-            onDismissRequest = {
-                showSettings = false
-            },
-            containerColor = palette.surface,
-            title = {
-                Text(
-                    "إعدادات LOTFI TV",
-                    color = palette.text
-                )
-            },
-            text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        "المظهر والستايل",
-                        color = palette.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    ThemeSelector(
-                        selectedTheme = selectedTheme,
-                        onThemeChanged = onThemeChanged
-                    )
-
-                    HorizontalDivider(color = palette.border)
-
-                    Text(
-                        "اتصال IPTV",
-                        color = palette.text,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    val context = LocalContext.current
-
-                    OutlinedButton(
-                        onClick = {
-                            context.startActivity(
-                                Intent(
-                                    context,
-                                    IPTVSettingsActivity::class.java
-                                )
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            "إعداد بيانات الاتصال",
-                            color = palette.primary
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showSettings = false
-                    }
-                ) {
-                    Text(
-                        "إغلاق",
-                        color = palette.primary
-                    )
-                }
-            }
-        )
     }
 }
 
