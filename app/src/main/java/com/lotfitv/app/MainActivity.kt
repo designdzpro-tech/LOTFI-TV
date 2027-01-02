@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,8 +44,6 @@ private val categories = listOf(
     "الإعدادات"
 )
 
-// معرّفات القنوات المستخرجة من قوائم المزود.
-// لا تُعتبر جميعها قنوات مختبرة.
 private val channels = listOf(
 
     // القرآن الكريم
@@ -112,7 +109,7 @@ private val channels = listOf(
         "برامج علمية وإسلامية"
     ),
 
-    // الأخبار
+    // القنوات الإخبارية
     TvChannel(
         "news_1",
         "الجزيرة",
@@ -157,7 +154,7 @@ private val channels = listOf(
         listOf(ChannelQuality("البث المتاح", "250157"))
     ),
 
-    // الرياضة
+    // القنوات الرياضية
     TvChannel(
         "sport_1",
         "قناة الكأس 1",
@@ -202,6 +199,7 @@ private val channels = listOf(
     ),
 
     // beIN SPORTS
+    // معرّفات هذه القنوات تحتاج إلى اختبار قبل اعتمادها.
     TvChannel(
         "bein_1",
         "beIN SPORTS 1",
@@ -270,6 +268,7 @@ private val channels = listOf(
     )
 )
 
+// ألوان الواجهة الحالية
 private val bg = Color(0xFF0B0B0D)
 private val card = Color(0xFF19191E)
 private val red = Color(0xFFE31B2B)
@@ -277,6 +276,7 @@ private val white = Color(0xFFF5F5F5)
 private val grey = Color(0xFFB8B8C0)
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -296,7 +296,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ChannelHome() {
-    val context = LocalContext.current
 
     var selected by remember {
         mutableStateOf(categories.first())
@@ -306,12 +305,12 @@ private fun ChannelHome() {
         mutableStateOf("")
     }
 
-    val displayed = channels.filter {
-        it.category == selected &&
-        (
-            it.name.contains(search, ignoreCase = true) ||
-            it.description.contains(search, ignoreCase = true)
-        )
+    val displayed = channels.filter { channel ->
+        channel.category == selected &&
+            (
+                channel.name.contains(search, ignoreCase = true) ||
+                channel.description.contains(search, ignoreCase = true)
+            )
     }
 
     Column(
@@ -343,7 +342,9 @@ private fun ChannelHome() {
                         selected = category
                         search = ""
                     },
-                    label = { Text(category) }
+                    label = {
+                        Text(category)
+                    }
                 )
             }
         }
@@ -357,17 +358,25 @@ private fun ChannelHome() {
         )
 
         if (selected == "الإعدادات") {
+
             SettingsContent()
+
         } else {
+
             OutlinedTextField(
                 value = search,
-                onValueChange = { search = it },
+                onValueChange = {
+                    search = it
+                },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("البحث عن قناة") }
+                label = {
+                    Text("البحث عن قناة")
+                }
             )
 
             if (displayed.isEmpty()) {
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -375,11 +384,13 @@ private fun ChannelHome() {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "لا توجد قنوات في هذا القسم",
+                        text = "لا توجد قنوات في هذا القسم",
                         color = grey
                     )
                 }
+
             } else {
+
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -388,7 +399,7 @@ private fun ChannelHome() {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(
-                        displayed,
+                        items = displayed,
                         key = { it.id }
                     ) { channel ->
                         ChannelCard(channel)
@@ -401,6 +412,7 @@ private fun ChannelHome() {
 
 @Composable
 private fun ChannelCard(channel: TvChannel) {
+
     val context = LocalContext.current
 
     var selectedQuality by remember(channel.id) {
@@ -414,12 +426,14 @@ private fun ChannelCard(channel: TvChannel) {
             containerColor = card
         )
     ) {
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
             horizontalAlignment = Alignment.End
         ) {
+
             Text(
                 text = channel.name,
                 color = white,
@@ -434,6 +448,7 @@ private fun ChannelCard(channel: TvChannel) {
             )
 
             if (channel.qualities.isNotEmpty()) {
+
                 Text(
                     text = "جودة الصورة",
                     color = grey,
@@ -447,6 +462,7 @@ private fun ChannelCard(channel: TvChannel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     channel.qualities.forEach { quality ->
+
                         FilterChip(
                             selected = selectedQuality == quality,
                             onClick = {
@@ -461,17 +477,22 @@ private fun ChannelCard(channel: TvChannel) {
 
                 Button(
                     onClick = {
-    val intent = Intent(context, IPTVSettingsActivity::class.java)
-    context.startActivity(intent)
+
+                        val quality = selectedQuality
+                            ?: return@Button
+
+                        val streamId = quality.streamId.toIntOrNull()
+
+                        if (streamId == null) {
+                            return@Button
                         }
-                        val quality = selectedQuality ?: return@Button
 
                         val intent = Intent(
                             context,
                             PlayerActivity::class.java
                         ).apply {
                             putExtra("CHANNEL_NAME", channel.name)
-                            putExtra("STREAM_ID", quality.streamId)
+                            putExtra("STREAM_ID", streamId)
                             putExtra("CHANNEL_QUALITY", quality.label)
                         }
 
@@ -481,7 +502,9 @@ private fun ChannelCard(channel: TvChannel) {
                 ) {
                     Text("فتح القناة")
                 }
+
             } else {
+
                 Text(
                     text = "مصدر البث غير مضاف حالياً",
                     color = grey,
@@ -494,9 +517,14 @@ private fun ChannelCard(channel: TvChannel) {
 
 @Composable
 private fun SettingsContent() {
+
+    val context = LocalContext.current
+
     Column(
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+
         Text(
             text = "إعدادات التطبيق",
             color = white,
@@ -509,9 +537,17 @@ private fun SettingsContent() {
             color = grey
         )
 
-        Text(
-            text = "سيتم إضافة إعدادات الحساب ومصادر البث في مرحلة لاحقة.",
-            color = grey
-        )
+        Button(
+            onClick = {
+                val intent = Intent(
+                    context,
+                    IPTVSettingsActivity::class.java
+                )
+                context.startActivity(intent)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("إعداد اتصال IPTV")
+        }
     }
 }
