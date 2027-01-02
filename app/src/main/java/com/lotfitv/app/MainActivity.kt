@@ -461,6 +461,9 @@ private fun ChannelCard(channel: TvChannel) {
 
                 Button(
                     onClick = {
+    val intent = Intent(context, IPTVSettingsActivity::class.java)
+    context.startActivity(intent)
+                        }
                         val quality = selectedQuality ?: return@Button
 
                         val intent = Intent(
