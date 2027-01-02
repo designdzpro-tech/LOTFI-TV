@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,10 +39,9 @@ private val categories = listOf(
     "قنوات القرآن الكريم",
     "القنوات الإسلامية",
     "القنوات الإخبارية",
-    "قنوات الأشرطة العلمية والوثائقية",
     "القنوات الرياضية",
     "قنوات beIN SPORTS",
-    "الإعدادات"
+    "قنوات الأشرطة العلمية والوثائقية"
 )
 
 private val channels = listOf(
@@ -137,20 +137,6 @@ private val channels = listOf(
     ),
 
     TvChannel(
-        "doc_1",
-        "الجزيرة الوثائقية",
-        "قنوات الأشرطة العلمية والوثائقية",
-        "برامج وثائقية"
-    ),
-    TvChannel(
-        "doc_2",
-        "CGTN Documentary",
-        "قنوات الأشرطة العلمية والوثائقية",
-        "برامج وثائقية",
-        listOf(ChannelQuality("البث المتاح", "250157"))
-    ),
-
-    TvChannel(
         "sport_1",
         "قناة الكأس 1",
         "القنوات الرياضية",
@@ -193,7 +179,6 @@ private val channels = listOf(
         listOf(ChannelQuality("HD", "584486"))
     ),
 
-    // معرّفات beIN تحتاج إلى اختبار قبل اعتمادها.
     TvChannel(
         "bein_1",
         "beIN SPORTS 1",
@@ -259,14 +244,22 @@ private val channels = listOf(
             ChannelQuality("SD", "1178422"),
             ChannelQuality("LQ", "1178405")
         )
+    ),
+
+    TvChannel(
+        "doc_1",
+        "الجزيرة الوثائقية",
+        "قنوات الأشرطة العلمية والوثائقية",
+        "برامج وثائقية"
+    ),
+    TvChannel(
+        "doc_2",
+        "CGTN Documentary",
+        "قنوات الأشرطة العلمية والوثائقية",
+        "برامج وثائقية",
+        listOf(ChannelQuality("البث المتاح", "250157"))
     )
 )
-
-private val bg = Color(0xFF0B0B0D)
-private val card = Color(0xFF19191E)
-private val red = Color(0xFFE31B2B)
-private val white = Color(0xFFF5F5F5)
-private val grey = Color(0xFFB8B8C0)
 
 class MainActivity : ComponentActivity() {
 
@@ -274,23 +267,31 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = red,
-                    background = bg,
-                    surface = card
+            var selectedTheme by remember {
+                mutableStateOf(loadLotfiTheme(this))
+            }
+
+            LotfiTheme(mode = selectedTheme) {
+                ChannelHome(
+                    selectedTheme = selectedTheme,
+                    onThemeChanged = { newTheme ->
+                        saveLotfiTheme(this, newTheme)
+                        selectedTheme = newTheme
+                    }
                 )
-            ) {
-                ChannelHome()
             }
         }
     }
 }
 
 @Composable
-private fun ChannelHome() {
+private fun ChannelHome(
+    selectedTheme: LotfiThemeMode,
+    onThemeChanged: (LotfiThemeMode) -> Unit
+) {
+    val palette = LocalLotfiPalette.current
 
-    var selected by remember {
+    var selectedCategory by remember {
         mutableStateOf(categories.first())
     }
 
@@ -298,8 +299,12 @@ private fun ChannelHome() {
         mutableStateOf("")
     }
 
+    var showSettings by remember {
+        mutableStateOf(false)
+    }
+
     val displayed = channels.filter { channel ->
-        channel.category == selected &&
+        channel.category == selectedCategory &&
             (
                 channel.name.contains(search, ignoreCase = true) ||
                 channel.description.contains(search, ignoreCase = true)
@@ -309,87 +314,478 @@ private fun ChannelHome() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(bg)
+            .background(palette.background)
             .statusBarsPadding()
             .padding(horizontal = 16.dp)
     ) {
 
-        Text(
-            text = "LOTFI TV",
-            color = red,
-            fontSize = 29.sp,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(vertical = 18.dp)
-        )
+        // رأس التطبيق
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "LOTFI TV",
+                color = palette.primary,
+                fontSize = 27.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        showSettings = true
+                    },
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        palette.border
+                    )
+                ) {
+                    Text(
+                        "الإعدادات",
+                        color = palette.primary
+                    )
+                }
+            }
+        }
+
+        // قائمة الأقسام
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             categories.forEach { category ->
-                FilterChip(
-                    selected = selected == category,
+
+                val isSelected = selectedCategory == category
+
+                Surface(
                     onClick = {
-                        selected = category
+                        selectedCategory = category
                         search = ""
                     },
-                    label = {
-                        Text(category)
-                    }
-                )
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isSelected) {
+                        palette.selectedCard
+                    } else {
+                        palette.card
+                    },
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (isSelected) palette.primary
+                        else palette.border
+                    )
+                ) {
+                    Text(
+                        text = category,
+                        color = if (isSelected) {
+                            palette.primary
+                        } else {
+                            palette.text
+                        },
+                        modifier = Modifier.padding(
+                            horizontal = 15.dp,
+                            vertical = 12.dp
+                        ),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
         }
 
+        // عنوان القسم
+
         Text(
-            text = selected,
-            color = white,
+            text = selectedCategory,
+            color = palette.text,
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(vertical = 16.dp)
         )
 
-        if (selected == "الإعدادات") {
+        // البحث
 
-            SettingsContent()
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = {
+                Text("البحث عن قناة")
+            },
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = palette.primary,
+                unfocusedBorderColor = palette.border,
+                focusedLabelColor = palette.primary,
+                cursorColor = palette.primary,
+                focusedTextColor = palette.text,
+                unfocusedTextColor = palette.text
+            )
+        )
+
+        // محتوى القنوات
+
+        if (displayed.isEmpty()) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "لا توجد قنوات في هذا القسم",
+                    color = palette.mutedText
+                )
+            }
 
         } else {
 
-            OutlinedTextField(
-                value = search,
-                onValueChange = {
-                    search = it
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = {
-                    Text("البحث عن قناة")
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(
+                    items = displayed,
+                    key = { it.id }
+                ) { channel ->
+                    ChannelCard(channel)
                 }
-            )
+            }
+        }
+    }
 
-            if (displayed.isEmpty()) {
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
+    if (showSettings) {
+        AlertDialog(
+            onDismissRequest = {
+                showSettings = false
+            },
+            containerColor = palette.surface,
+            title = {
+                Text(
+                    "إعدادات LOTFI TV",
+                    color = palette.text
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
-                        text = "لا توجد قنوات في هذا القسم",
-                        color = grey
+                        "المظهر والستايل",
+                        color = palette.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    ThemeSelector(
+                        selectedTheme = selectedTheme,
+                        onThemeChanged = onThemeChanged
+                    )
+
+                    HorizontalDivider(color = palette.border)
+
+                    Text(
+                        "اتصال IPTV",
+                        color = palette.text,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    val context = LocalContext.current
+
+                    OutlinedButton(
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    context,
+                                    IPTVSettingsActivity::class.java
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "إعداد بيانات الاتصال",
+                            color = palette.primary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showSettings = false
+                    }
+                ) {
+                    Text(
+                        "إغلاق",
+                        color = palette.primary
+                    )
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ThemeSelector(
+    selectedTheme: LotfiThemeMode,
+    onThemeChanged: (LotfiThemeMode) -> Unit
+) {
+    val palette = LocalLotfiPalette.current
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        LotfiThemeMode.entries.forEach { mode ->
+
+            val modePalette = getLotfiPalette(mode)
+            val selected = selectedTheme == mode
+
+            Surface(
+                onClick = {
+                    onThemeChanged(mode)
+                },
+                shape = RoundedCornerShape(12.dp),
+                color = if (selected) {
+                    palette.selectedCard
+                } else {
+                    palette.card
+                },
+                border = androidx.compose.foundation.BorderStroke(
+                    if (selected) 2.dp else 1.dp,
+                    if (selected) palette.primary else palette.border
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .background(
+                                modePalette.primary,
+                                RoundedCornerShape(9.dp)
+                            )
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Text(
+                        text = mode.title,
+                        color = palette.text,
+                        fontWeight = FontWeight.Medium
+                    )
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    if (selected) {
+                        Text(
+                            "محدد",
+                            color = palette.primary,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelCard(channel: TvChannel) {
+
+    val context = LocalContext.current
+    val palette = LocalLotfiPalette.current
+
+    var selectedQuality by remember(channel.id) {
+        mutableStateOf(channel.qualities.firstOrNull())
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                1.dp,
+                palette.border,
+                RoundedCornerShape(17.dp)
+            ),
+        shape = RoundedCornerShape(17.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = palette.card
+        )
+    ) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.End
+        ) {
+
+            Text(
+                text = channel.name,
+                color = palette.text,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = channel.description,
+                color = palette.mutedText,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+
+            if (channel.qualities.isNotEmpty()) {
+
+                Text(
+                    text = "جودة الصورة",
+                    color = palette.mutedText,
+                    modifier = Modifier.padding(top = 14.dp)
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    channel.qualities.forEach { quality ->
+
+                        FilterChip(
+                            selected = selectedQuality == quality,
+                            onClick = {
+                                selectedQuality = quality
+                            },
+                            label = {
+                                Text(quality.label)
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = palette.selectedCard,
+                                selectedLabelColor = palette.primary
+                            )
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = {
+
+                        val quality = selectedQuality
+                            ?: return@Button
+
+                        val streamId =
+                            quality.streamId.toIntOrNull()
+                                ?: return@Button
+
+                        val categoryChannels = channels.filter {
+                            it.category == channel.category &&
+                                it.qualities.isNotEmpty()
+                        }
+
+                        val channelNames =
+                            categoryChannels.map {
+                                it.name
+                            }.toTypedArray()
+
+                        val channelStreamIds =
+                            categoryChannels.map { item ->
+
+                                if (item.id == channel.id) {
+                                    streamId
+                                } else {
+                                    item.qualities.first()
+                                        .streamId.toIntOrNull() ?: -1
+                                }
+
+                            }.toIntArray()
+
+                        val channelQualityLabels =
+                            categoryChannels.map { item ->
+
+                                if (item.id == channel.id) {
+                                    quality.label
+                                } else {
+                                    item.qualities.first().label
+                                }
+
+                            }.toTypedArray()
+
+                        val intent = Intent(
+                            context,
+                            PlayerActivity::class.java
+                        ).apply {
+
+                            putExtra(
+                                PlayerActivity.EXTRA_CHANNEL_NAME,
+                                channel.name
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_STREAM_ID,
+                                streamId
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_CHANNEL_QUALITY,
+                                quality.label
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_CHANNEL_NAMES,
+                                channelNames
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_STREAM_IDS,
+                                channelStreamIds
+                            )
+
+                            putExtra(
+                                PlayerActivity.EXTRA_QUALITY_LABELS,
+                                channelQualityLabels
+                            )
+                        }
+
+                        context.startActivity(intent)
+                    },
+                    modifier = Modifier.padding(top = 12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.primary,
+                        contentColor = Color.Black
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        "فتح القناة",
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
             } else {
 
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                Text(
+                    text = "مصدر البث غير مضاف حالياً",
+                    color = palette.mutedText,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+        }
+    }
+}                 verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(
                         items = displayed,
