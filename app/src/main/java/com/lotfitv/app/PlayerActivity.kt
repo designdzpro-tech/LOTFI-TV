@@ -1,112 +1,142 @@
 package com.lotfi.tv
 
+import android.net.Uri
 import android.os.Bundle
+import android.view.View
+import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
-import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import java.net.URLEncoder
 
-@UnstableApi
 class PlayerActivity : ComponentActivity() {
 
-    private var player: ExoPlayer? = null
+    private var exoPlayer: ExoPlayer? = null
+    private lateinit var playerView: PlayerView
+
+    companion object {
+        const val PREFS_NAME = "lotfi_tv_settings"
+        const val KEY_SERVER = "iptv_server"
+        const val KEY_USERNAME = "iptv_username"
+        const val KEY_PASSWORD = "iptv_password"
+
+        const val EXTRA_CHANNEL_NAME = "CHANNEL_NAME"
+        const val EXTRA_STREAM_ID = "STREAM_ID"
+        const val EXTRA_CHANNEL_QUALITY = "CHANNEL_QUALITY"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        playerView = PlayerView(this)
+        playerView.useController = true
+        playerView.keepScreenOn = true
+        playerView.visibility = View.VISIBLE
+
+        setContentView(playerView)
+
         val channelName =
-            intent.getStringExtra("CHANNEL_NAME") ?: "القناة"
+            intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: "القناة"
 
-        val channelUrl =
-            intent.getStringExtra("CHANNEL_URL") ?: ""
+        val streamId =
+            intent.getIntExtra(EXTRA_STREAM_ID, -1)
 
-        player = ExoPlayer.Builder(this).build()
-
-        setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Color(0xFFE31B2B),
-                    background = Color.Black,
-                    surface = Color(0xFF19191E)
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFF19191E))
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = channelName,
-                            color = Color.White,
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        TextButton(onClick = { finish() }) {
-                            Text("إغلاق", color = Color.Red)
-                        }
-                    }
-
-                    AndroidView(
-                        factory = { context ->
-                            PlayerView(context).apply {
-                                player = this@PlayerActivity.player
-                                useController = true
-                                controllerAutoShow = true
-                                setShowBuffering(
-                                    PlayerView.SHOW_BUFFERING_WHEN_PLAYING
-                                )
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                    )
-
-                    Text(
-                        text = "مشغّل LOTFI TV",
-                        color = Color.LightGray,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            }
+        if (streamId <= 0) {
+            showError("معرّف البث غير صالح")
+            return
         }
 
-        if (channelUrl.startsWith("https://") ||
-            channelUrl.startsWith("http://")) {
+        val streamUrl = buildStreamUrl(streamId)
 
-            player?.apply {
-                setMediaItem(MediaItem.fromUri(channelUrl))
-                prepare()
-                playWhenReady = true
-            }
+        if (streamUrl == null) {
+            showError("يرجى ضبط بيانات اتصال IPTV أولاً")
+            return
+        }
+
+        title = channelName
+        initializePlayer(streamUrl)
+    }
+
+    private fun buildStreamUrl(streamId: Int): String? {
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+
+        val server = prefs.getString(KEY_SERVER, null)
+            ?.trim()
+            ?.trimEnd('/')
+            ?: return null
+
+        val username = prefs.getString(KEY_USERNAME, null)
+            ?.trim()
+            ?: return null
+
+        val password = prefs.getString(KEY_PASSWORD, null)
+            ?: return null
+
+        if (server.isBlank() ||
+            username.isBlank() ||
+            password.isBlank()
+        ) {
+            return null
+        }
+
+        val encodedUsername =
+            URLEncoder.encode(username, "UTF-8")
+
+        val encodedPassword =
+            URLEncoder.encode(password, "UTF-8")
+
+        return "$server/live/$encodedUsername/$encodedPassword/$streamId.m3u8"
+    }
+
+    private fun initializePlayer(streamUrl: String) {
+        exoPlayer = ExoPlayer.Builder(this).build().also { player ->
+
+            playerView.player = player
+
+            player.addListener(object : Player.Listener {
+
+                override fun onPlayerError(error: PlaybackException) {
+                    showError(
+                        "تعذر تشغيل البث: ${error.errorCodeName}"
+                    )
+                }
+            })
+
+            val mediaItem = MediaItem.fromUri(
+                Uri.parse(streamUrl)
+            )
+
+            player.setMediaItem(mediaItem)
+            player.prepare()
+            player.playWhenReady = true
         }
     }
 
+    private fun showError(message: String) {
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        exoPlayer?.playWhenReady = true
+    }
+
     override fun onStop() {
-        player?.pause()
+        exoPlayer?.playWhenReady = false
         super.onStop()
     }
 
     override fun onDestroy() {
-        player?.release()
-        player = null
+        playerView.player = null
+        exoPlayer?.release()
+        exoPlayer = null
         super.onDestroy()
     }
 }
