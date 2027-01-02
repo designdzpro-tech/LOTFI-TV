@@ -13,6 +13,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -26,6 +27,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import java.net.URLEncoder
+import kotlin.math.abs
 
 class PlayerActivity : ComponentActivity() {
 
@@ -34,6 +36,7 @@ class PlayerActivity : ComponentActivity() {
     private lateinit var root: FrameLayout
     private lateinit var playerView: PlayerView
     private lateinit var sidebar: LinearLayout
+    private lateinit var sidebarContent: LinearLayout
     private lateinit var controls: LinearLayout
     private lateinit var channelTitle: TextView
 
@@ -50,14 +53,22 @@ class PlayerActivity : ComponentActivity() {
     private var sidebarVisible = false
     private var controlsVisible = true
     private var retryCount = 0
+    private var playerGeneration = 0
+
+    private var touchStartX = 0f
+    private var touchStartY = 0f
+
+    private var retryRunnable: Runnable? = null
 
     private val hideSidebarRunnable = Runnable {
         hideSidebar()
     }
 
     private val hideControlsRunnable = Runnable {
-        controls.visibility = View.GONE
-        controlsVisible = false
+        if (::controls.isInitialized) {
+            controls.visibility = View.GONE
+            controlsVisible = false
+        }
     }
 
     companion object {
@@ -78,7 +89,10 @@ class PlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.addFlags(
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        )
+
         enterFullscreen()
 
         currentChannelName =
@@ -91,7 +105,8 @@ class PlayerActivity : ComponentActivity() {
             intent.getStringExtra(EXTRA_CHANNEL_QUALITY) ?: ""
 
         channelNames =
-            intent.getStringArrayExtra(EXTRA_CHANNEL_NAMES) ?: emptyArray()
+            intent.getStringArrayExtra(EXTRA_CHANNEL_NAMES)
+                ?: emptyArray()
 
         streamIds =
             intent.getIntArrayExtra(EXTRA_STREAM_IDS)
@@ -120,7 +135,8 @@ class PlayerActivity : ComponentActivity() {
         ).apply {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                WindowInsetsControllerCompat
+                    .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
 
@@ -148,38 +164,50 @@ class PlayerActivity : ComponentActivity() {
 
         setContentView(root)
 
-        root.setOnTouchListener { _, event ->
+        // معالجة الإيماءات من مساحة الفيديو فقط.
+        playerView.setOnTouchListener { _, event ->
 
             when (event.action) {
 
                 MotionEvent.ACTION_DOWN -> {
                     touchStartX = event.x
+                    touchStartY = event.y
                     true
                 }
 
                 MotionEvent.ACTION_UP -> {
 
-                    val distance = event.x - touchStartX
+                    val distanceX = event.x - touchStartX
+                    val distanceY = event.y - touchStartY
 
-                    if (distance < -80 && sidebarVisible) {
-                        hideSidebar()
-                    } else if (distance > 80 && !sidebarVisible) {
-                        showSidebar()
-                    } else {
+                    if (
+                        abs(distanceX) > 80 &&
+                        abs(distanceX) > abs(distanceY)
+                    ) {
+                        if (distanceX > 0 && !sidebarVisible) {
+                            showSidebar()
+                        } else if (
+                            distanceX < 0 && sidebarVisible
+                        ) {
+                            hideSidebar()
+                        }
+                    } else if (
+                        abs(distanceX) < 30 &&
+                        abs(distanceY) < 30
+                    ) {
                         toggleControls()
                     }
 
                     true
                 }
 
+                MotionEvent.ACTION_CANCEL -> true
                 else -> true
             }
         }
 
         scheduleControlsHide()
     }
-
-    private var touchStartX = 0f
 
     private fun createSidebar() {
 
@@ -209,7 +237,25 @@ class PlayerActivity : ComponentActivity() {
 
         sidebar.addView(closeButton)
 
-        val width = (resources.displayMetrics.widthPixels * 0.72f).toInt()
+        val scrollView = ScrollView(this)
+
+        sidebarContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        scrollView.addView(sidebarContent)
+
+        sidebar.addView(
+            scrollView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
+
+        val width =
+            (resources.displayMetrics.widthPixels * 0.75f).toInt()
 
         root.addView(
             sidebar,
@@ -223,13 +269,10 @@ class PlayerActivity : ComponentActivity() {
 
     private fun rebuildSidebar() {
 
-        while (sidebar.childCount > 2) {
-            sidebar.removeViewAt(2)
-        }
+        sidebarContent.removeAllViews()
 
-        if (channelNames.isEmpty() ||
-            streamIds.isEmpty()
-        ) {
+        if (channelNames.isEmpty() || streamIds.isEmpty()) {
+
             val message = TextView(this).apply {
                 text = "قائمة التبديل غير متاحة حالياً"
                 setTextColor(0xFFFFFFFF.toInt())
@@ -237,41 +280,62 @@ class PlayerActivity : ComponentActivity() {
                 setPadding(8, 20, 8, 20)
             }
 
-            sidebar.addView(message)
+            sidebarContent.addView(message)
             return
         }
 
         channelNames.forEachIndexed { index, name ->
 
-            if (index >= streamIds.size) return@forEachIndexed
+            if (index >= streamIds.size) {
+                return@forEachIndexed
+            }
 
             val id = streamIds[index]
 
+            if (id <= 0) {
+                return@forEachIndexed
+            }
+
             val button = Button(this).apply {
+
                 text = if (id == currentStreamId) {
                     "▶ $name"
                 } else {
                     name
                 }
 
+                isAllCaps = false
+
                 setOnClickListener {
-                    if (id > 0 && id != currentStreamId) {
+
+                    if (id != currentStreamId) {
+
                         currentChannelName = name
                         currentStreamId = id
 
                         currentQuality =
                             qualityLabels.getOrNull(index) ?: ""
 
-                        channelTitle.text = currentChannelName
+                        channelTitle.text = buildChannelTitle()
+
+                        retryCount = 0
 
                         initializePlayer()
+                        rebuildSidebar()
                     }
 
-                    scheduleSidebarHide()
+                    hideSidebar()
+                    showControls()
                 }
             }
 
-            sidebar.addView(button)
+            sidebarContent.addView(
+                button,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
         }
     }
 
@@ -282,20 +346,18 @@ class PlayerActivity : ComponentActivity() {
         sidebar.visibility = View.VISIBLE
         sidebarVisible = true
 
-        scheduleSidebarHide()
+        handler.removeCallbacks(hideSidebarRunnable)
+        handler.postDelayed(hideSidebarRunnable, 10000)
     }
 
     private fun hideSidebar() {
+
+        if (!::sidebar.isInitialized) return
 
         sidebar.visibility = View.GONE
         sidebarVisible = false
 
         handler.removeCallbacks(hideSidebarRunnable)
-    }
-
-    private fun scheduleSidebarHide() {
-        handler.removeCallbacks(hideSidebarRunnable)
-        handler.postDelayed(hideSidebarRunnable, 5000)
     }
 
     private fun createControls() {
@@ -308,13 +370,16 @@ class PlayerActivity : ComponentActivity() {
         }
 
         channelTitle = TextView(this).apply {
-            text = currentChannelName
+            text = buildChannelTitle()
             textSize = 18f
             gravity = Gravity.CENTER
             setTextColor(0xFFFFFFFF.toInt())
+            setPadding(4, 4, 4, 10)
         }
 
         controls.addView(channelTitle)
+
+        val buttonScroll = ScrollView(this)
 
         val buttons = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -323,6 +388,8 @@ class PlayerActivity : ComponentActivity() {
 
         val playButton = Button(this).apply {
             text = "تشغيل / إيقاف"
+            isAllCaps = false
+
             setOnClickListener {
                 exoPlayer?.let { player ->
                     if (player.isPlaying) {
@@ -337,21 +404,28 @@ class PlayerActivity : ComponentActivity() {
 
         val retryButton = Button(this).apply {
             text = "إعادة المحاولة"
+            isAllCaps = false
+
             setOnClickListener {
                 retryCount = 0
                 initializePlayer()
+                scheduleControlsHide()
             }
         }
 
         val channelsButton = Button(this).apply {
             text = "القنوات"
+            isAllCaps = false
+
             setOnClickListener {
                 showSidebar()
             }
         }
 
-        val minimizeButton = Button(this).apply {
+        val backButton = Button(this).apply {
             text = "رجوع"
+            isAllCaps = false
+
             setOnClickListener {
                 finish()
             }
@@ -360,9 +434,17 @@ class PlayerActivity : ComponentActivity() {
         buttons.addView(playButton)
         buttons.addView(retryButton)
         buttons.addView(channelsButton)
-        buttons.addView(minimizeButton)
+        buttons.addView(backButton)
 
-        controls.addView(buttons)
+        buttonScroll.addView(buttons)
+
+        controls.addView(
+            buttonScroll,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
 
         val volumeLabel = TextView(this).apply {
             text = "مستوى الصوت"
@@ -380,10 +462,14 @@ class PlayerActivity : ComponentActivity() {
                 getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
             val maxVolume =
-                audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                audioManager.getStreamMaxVolume(
+                    AudioManager.STREAM_MUSIC
+                )
 
             val currentVolume =
-                audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                audioManager.getStreamVolume(
+                    AudioManager.STREAM_MUSIC
+                )
 
             progress =
                 if (maxVolume > 0) {
@@ -401,6 +487,7 @@ class PlayerActivity : ComponentActivity() {
                         fromUser: Boolean
                     ) {
                         if (fromUser) {
+
                             val volume =
                                 maxVolume * progress / 100
 
@@ -414,7 +501,11 @@ class PlayerActivity : ComponentActivity() {
 
                     override fun onStartTrackingTouch(
                         seekBar: SeekBar?
-                    ) {}
+                    ) {
+                        handler.removeCallbacks(
+                            hideControlsRunnable
+                        )
+                    }
 
                     override fun onStopTrackingTouch(
                         seekBar: SeekBar?
@@ -437,6 +528,22 @@ class PlayerActivity : ComponentActivity() {
         )
     }
 
+    private fun buildChannelTitle(): String {
+        return if (currentQuality.isNotBlank()) {
+            "$currentChannelName - $currentQuality"
+        } else {
+            currentChannelName
+        }
+    }
+
+    private fun showControls() {
+
+        controlsVisible = true
+        controls.visibility = View.VISIBLE
+
+        scheduleControlsHide()
+    }
+
     private fun toggleControls() {
 
         controlsVisible = !controlsVisible
@@ -446,12 +553,19 @@ class PlayerActivity : ComponentActivity() {
 
         if (controlsVisible) {
             scheduleControlsHide()
+        } else {
+            handler.removeCallbacks(hideControlsRunnable)
         }
     }
 
     private fun scheduleControlsHide() {
+
         handler.removeCallbacks(hideControlsRunnable)
-        handler.postDelayed(hideControlsRunnable, 5000)
+
+        handler.postDelayed(
+            hideControlsRunnable,
+            5000
+        )
     }
 
     private fun buildStreamUrl(streamId: Int): String? {
@@ -474,9 +588,11 @@ class PlayerActivity : ComponentActivity() {
             prefs.getString(KEY_PASSWORD, null)
                 ?: return null
 
-        if (server.isBlank() ||
+        if (
+            server.isBlank() ||
             username.isBlank() ||
-            password.isBlank()
+            password.isBlank() ||
+            streamId <= 0
         ) {
             return null
         }
@@ -499,52 +615,85 @@ class PlayerActivity : ComponentActivity() {
             return
         }
 
+        retryRunnable?.let {
+            handler.removeCallbacks(it)
+        }
+
+        retryRunnable = null
+
+        playerGeneration++
+        val generation = playerGeneration
+
+        playerView.player = null
+
         exoPlayer?.release()
         exoPlayer = null
 
-        exoPlayer = ExoPlayer.Builder(this).build().also { player ->
+        val newPlayer = ExoPlayer.Builder(this).build()
 
-            playerView.player = player
+        exoPlayer = newPlayer
+        playerView.player = newPlayer
 
-            player.addListener(
-                object : Player.Listener {
+        newPlayer.addListener(
+            object : Player.Listener {
 
-                    override fun onPlayerError(
-                        error: PlaybackException
-                    ) {
-                        showError(
-                            "تعذر تشغيل البث: ${error.errorCodeName}"
-                        )
+                override fun onPlayerError(
+                    error: PlaybackException
+                ) {
 
-                        if (retryCount < 3) {
-                            retryCount++
-
-                            handler.postDelayed({
-                                if (!isFinishing) {
-                                    player.prepare()
-                                    player.play()
-                                }
-                            }, 3000)
-                        }
+                    if (generation != playerGeneration) {
+                        return
                     }
 
-                    override fun onPlaybackStateChanged(
-                        playbackState: Int
-                    ) {
-                        if (playbackState == Player.STATE_READY) {
-                            retryCount = 0
-                        }
-                    }
+                    showError(
+                        "تعذر تشغيل البث: ${error.errorCodeName}"
+                    )
+
+                    scheduleRetry(newPlayer, generation)
                 }
-            )
+            }
+        )
 
-            player.setMediaItem(
-                MediaItem.fromUri(Uri.parse(streamUrl))
-            )
+        newPlayer.setMediaItem(
+            MediaItem.fromUri(Uri.parse(streamUrl))
+        )
 
-            player.prepare()
-            player.playWhenReady = true
+        newPlayer.prepare()
+        newPlayer.playWhenReady = true
+    }
+
+    private fun scheduleRetry(
+        player: ExoPlayer,
+        generation: Int
+    ) {
+
+        if (retryCount >= 3) {
+            showError("تعذّر تشغيل القناة بعد عدة محاولات")
+            return
         }
+
+        retryCount++
+
+        retryRunnable?.let {
+            handler.removeCallbacks(it)
+        }
+
+        val runnable = Runnable {
+
+            if (
+                !isFinishing &&
+                !isDestroyed &&
+                generation == playerGeneration &&
+                exoPlayer === player
+            ) {
+                player.prepare()
+                player.playWhenReady = true
+            }
+        }
+
+        retryRunnable = runnable
+
+        handler.postDelayed(runnable, 3000)
     }
 
     private fun showError(message: String) {
@@ -553,11 +702,6 @@ class PlayerActivity : ComponentActivity() {
             message,
             Toast.LENGTH_LONG
         ).show()
-    }
-
-    override fun onStart() {
-        super.onStart()
-        exoPlayer?.playWhenReady = true
     }
 
     override fun onStop() {
@@ -569,7 +713,11 @@ class PlayerActivity : ComponentActivity() {
 
         handler.removeCallbacksAndMessages(null)
 
-        playerView.player = null
+        retryRunnable = null
+
+        if (::playerView.isInitialized) {
+            playerView.player = null
+        }
 
         exoPlayer?.release()
         exoPlayer = null
