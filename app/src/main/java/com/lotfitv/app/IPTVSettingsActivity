@@ -30,28 +30,29 @@ class IPTVSettingsActivity : ComponentActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(28, 36, 28, 28)
             gravity = Gravity.TOP
-            setBackgroundColor(0xFF10251D.toInt())
+            setPadding(28, 36, 28, 28)
+            setBackgroundColor(0xFF0B0B0D.toInt())
         }
 
         val title = TextView(this).apply {
             text = "إعداد اتصال IPTV"
-            textSize = 24f
-            setTextColor(0xFFFFD700.toInt())
+            textSize = 25f
             gravity = Gravity.CENTER
+            setTextColor(0xFFE31B2B.toInt())
         }
 
         val description = TextView(this).apply {
-            text = "أدخل بيانات الاشتراك للاتصال بخادم البث."
+            text = "أدخل بيانات اشتراكك للاتصال بخادم البث."
             textSize = 15f
-            setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
+            setTextColor(0xFFF5F5F5.toInt())
         }
 
         serverInput = createInput(
-            "عنوان الخادم مثال: http://server.com",
-            InputType.TYPE_TEXT_VARIATION_URI
+            "عنوان الخادم",
+            InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_VARIATION_URI
         )
 
         usernameInput = createInput(
@@ -97,14 +98,15 @@ class IPTVSettingsActivity : ComponentActivity() {
         }
 
         root.addView(title)
+        addSpace(root, 16)
         root.addView(description)
-        addSpace(root, 24)
+        addSpace(root, 28)
         root.addView(serverInput)
         addSpace(root, 12)
         root.addView(usernameInput)
         addSpace(root, 12)
         root.addView(passwordInput)
-        addSpace(root, 20)
+        addSpace(root, 24)
         root.addView(saveButton)
         root.addView(clearButton)
 
@@ -113,15 +115,15 @@ class IPTVSettingsActivity : ComponentActivity() {
 
     private fun createInput(
         hintText: String,
-        inputTypeValue: Int
+        type: Int
     ): EditText {
         return EditText(this).apply {
             hint = hintText
+            inputType = type
             textSize = 16f
-            inputType = inputTypeValue
             setSingleLine(true)
             setTextColor(0xFFFFFFFF.toInt())
-            setHintTextColor(0xFFBDBDBD.toInt())
+            setHintTextColor(0xFFB8B8C0.toInt())
         }
     }
 
@@ -131,10 +133,7 @@ class IPTVSettingsActivity : ComponentActivity() {
     ) {
         layout.addView(
             android.view.View(this),
-            LinearLayout.LayoutParams(
-                1,
-                height
-            )
+            LinearLayout.LayoutParams(1, height)
         )
     }
 
@@ -150,22 +149,14 @@ class IPTVSettingsActivity : ComponentActivity() {
             username.isBlank() ||
             password.isBlank()
         ) {
-            Toast.makeText(
-                this,
-                "يرجى ملء جميع الحقول",
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage("يرجى ملء جميع الحقول")
             return
         }
 
         if (!server.startsWith("http://") &&
             !server.startsWith("https://")
         ) {
-            Toast.makeText(
-                this,
-                "عنوان الخادم يجب أن يبدأ بـ http:// أو https://",
-                Toast.LENGTH_LONG
-            ).show()
+            showMessage("عنوان الخادم غير صحيح")
             return
         }
 
@@ -176,12 +167,15 @@ class IPTVSettingsActivity : ComponentActivity() {
             .putString(KEY_PASSWORD, password)
             .apply()
 
+        showMessage("تم حفظ بيانات الاتصال بنجاح")
+        finish()
+    }
+
+    private fun showMessage(message: String) {
         Toast.makeText(
             this,
-            "تم حفظ بيانات الاتصال",
+            message,
             Toast.LENGTH_LONG
         ).show()
-
-        finish()
     }
 }
